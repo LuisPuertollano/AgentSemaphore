@@ -164,3 +164,20 @@ func TestProcStartCatchesReusedPid(t *testing.T) {
 		t.Error("without a known local domain the session must be shown")
 	}
 }
+
+func TestStatusUpdatedAtIsReadSoftly(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "101.json", `{"pid":101,"name":"a","status":"waiting","statusUpdatedAt":1764583200000}`)
+	write(t, dir, "102.json", `{"pid":102,"name":"b","status":"idle","statusUpdatedAt":"soon"}`)
+	write(t, dir, "103.json", `{"pid":103,"name":"c","status":"idle"}`)
+	m := byName(newSource(dir).Poll())
+	if !m["a"].Since.Equal(time.UnixMilli(1764583200000)) {
+		t.Errorf("a: %v", m["a"].Since)
+	}
+	if m["b"].State != state.Green || !m["b"].Since.IsZero() {
+		t.Errorf("a string time is ignored, the session still reads fine: %+v", m["b"])
+	}
+	if m["c"].State != state.Green || !m["c"].Since.IsZero() {
+		t.Errorf("no time: %+v", m["c"])
+	}
+}

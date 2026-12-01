@@ -89,9 +89,13 @@ func main() {
 			Menu     []string        `json:"menu"`
 			Settings config.Settings `json:"settings"`
 			Warning  string          `json:"warning,omitempty"`
-		}{Version: version, Language: lang, State: v.State.String(), Tooltip: v.Tooltip, Settings: settings, Sessions: []sessionJSON{}, Menu: menuRows(v)}
+		}{Version: version, Language: lang, State: v.State.String(), Tooltip: v.Tooltip, Settings: settings, Sessions: []sessionJSON{}, Menu: menuRows(v, lang, time.Now())}
 		for _, s := range v.Sessions {
-			out.Sessions = append(out.Sessions, sessionJSON{s.Name, s.State.String(), s.Detail})
+			js := sessionJSON{Name: s.Name, State: s.State.String(), Detail: s.Detail}
+			if !s.Since.IsZero() {
+				js.Since = s.Since.UTC().Format(time.RFC3339)
+			}
+			out.Sessions = append(out.Sessions, js)
 		}
 		if loadErr != nil {
 			out.Warning = loadErr.Error()
@@ -148,6 +152,7 @@ type sessionJSON struct {
 	Name   string `json:"name"`
 	State  string `json:"state"`
 	Detail string `json:"detail,omitempty"`
+	Since  string `json:"since,omitempty"` // when it entered this state, if known
 }
 
 func buildSources(s config.Settings, logger *log.Logger) []source.Source {

@@ -113,6 +113,11 @@ write_session "$P2" e2e-idle idle
 ok 'three live sessions seen (process name check works on this OS)'
 once | json '"\n".join(d["menu"])' | grep -q 'e2e-wait.*permission prompt' || fail 'menu shows the waiting session and why'
 ok 'menu shows the waiting session and why'
+# statusUpdatedAt (milliseconds) 7 minutes ago: the menu says how long it has waited.
+printf '{"pid": %s, "name": "e2e-wait", "status": "waiting", "kind": "interactive", "waitingFor": "permission prompt", "statusUpdatedAt": %s}\n' \
+  "$P0" "$(( ($(date +%s) - 420) * 1000 ))" > "$SES/$P0.json"
+once | json '"\n".join(d["menu"])' | grep -q 'e2e-wait  (permission prompt · 7 min)' || { once; fail 'menu shows how long the session has waited'; }
+ok 'menu shows how long the session has waited'
 
 write_session "$P0" e2e-wait idle
 [ "$(state)" = orange ] || fail 'busy session -> orange'; ok 'busy session -> orange'

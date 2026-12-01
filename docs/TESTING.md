@@ -19,6 +19,11 @@ with Claude Desktop and Claude Code. Everything else has been tested in CI only,
 | **Windows x64** | The same as on ARM64: dot, red on a Claude Desktop notification, left click opens Claude |
 | **Claude Code plan usage** (any system; "limit reached" new in alpha.7) | After `agentsemaphore usage install claude`: does the menu show your 5-hour and weekly usage? If you hit a usage limit, does it say "limit reached", and does that go once the limit resets? ([docs/USAGE.md](USAGE.md)) |
 
+In `main`, not yet in a release (testers on a release can skip this):
+- **Every system:** the menu puts the session that has waited longest first and says how long it has
+  waited, e.g. "api  (permission prompt · 6 min)"; idle sessions say "idle · 12 min". Claude Desktop
+  notifications count from when they arrived. Please tell us if a time looks wrong.
+
 New in alpha.7:
 - **Every system, Claude Code plan usage:** `agentsemaphore usage install claude` now also adds two Claude Code
   hooks next to yours, and the menu says "⚠ limit reached at HH:MM" while a usage limit stops Claude Code
