@@ -11,6 +11,8 @@
   "menu.openClaude": "Abrir Claude",
   "menu.flashOnRed": "Hacer parpadear Claude en la barra de tareas al ponerse en rojo",
   "menu.startWithSystem": "Arrancar con el sistema",
+  "menu.updateCheck": "Avisarme de nuevas versiones (consulta GitHub una vez al día)",
+  "menu.updateAvailable": "⬆ Nueva versión {v}: abrir la página de la versión",
   "menu.language": "Idioma",
   "menu.languageAuto": "El del sistema",
   "menu.quit": "Salir",

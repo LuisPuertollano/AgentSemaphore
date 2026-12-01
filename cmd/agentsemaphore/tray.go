@@ -5,6 +5,7 @@ import (
 	"log"
 	"runtime"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -88,6 +89,19 @@ type trayConfig struct {
 	settingsPath string
 }
 
+// settingsMu guards cfg.settings: several menu switches change and save it.
+var settingsMu sync.Mutex
+
+// saveSetting changes one setting and saves the file.
+func (cfg *trayConfig) saveSetting(change func(*config.Settings)) {
+	settingsMu.Lock()
+	defer settingsMu.Unlock()
+	change(&cfg.settings)
+	if err := config.Save(cfg.settingsPath, cfg.settings); err != nil {
+		cfg.log.Printf("save settings: %v", err)
+	}
+}
+
 var dots = map[state.State]string{state.Red: "🔴", state.Orange: "🟠", state.Green: "🟢", state.Grey: "⚪"}
 
 func runTray(cfg trayConfig) {
@@ -151,13 +165,11 @@ func onReady(cfg trayConfig) {
 				} else {
 					flash.Uncheck()
 				}
-				cfg.settings.FlashOnRed = on
-				if err := config.Save(cfg.settingsPath, cfg.settings); err != nil {
-					cfg.log.Printf("save settings: %v", err)
-				}
+				cfg.saveSetting(func(s *config.Settings) { s.FlashOnRed = on })
 			}
 		}()
 	}
+	startUpdateCheck(&cfg, T)
 	auto := systray.AddMenuItemCheckbox(T("menu.startWithSystem"), "", autostart.Enabled())
 	go func() {
 		for range auto.ClickedCh {
