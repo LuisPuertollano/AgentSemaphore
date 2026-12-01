@@ -60,6 +60,11 @@ do not have the console build yet.
 
 ## Known gaps
 
+- **Codex approvals are detected; questions are not.** Codex documents a `PermissionRequest` hook
+  (re-read 2026-12-01 at developers.openai.com/codex/hooks), and that is what turns a Codex session red.
+  Tools that read Codex's session ("rollout") log instead report that it records no approval request, so
+  they cannot show a Codex session as waiting (stated by the author of one such tool; not checked by us).
+  Tested only with simulated hook calls in CI, not with the real Codex CLI.
 - **Codex:** `PermissionRequest` fires "when Codex is about to ask for approval". If another hook or a
   rule approves it, the dot stays red until the next tool finishes (`PostToolUse` → orange). Whether a
   question to the user (`request_user_input`) reaches `PreToolUse` is not documented, so questions are
