@@ -304,3 +304,18 @@ What it took, for whoever touches this next:
   It also refuses unknown callers ("NoAuthorized") unless `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1`.
   KWin 5.27 in a container did return screenshots that way. The panel, the system tray and the
   StatusNotifierItem protocol are the same on X11 and Wayland, so the X11 session tests what matters.
+
+## Codex: approval prompts come from its hooks, not its log (2026-12-01, docs only)
+
+Codex CLI documents a `PermissionRequest` hook that fires "when Codex is about to ask for approval"
+(developers.openai.com/codex/hooks, re-read 2026-12-01; available since Codex 0.122.0). AgentSemaphore's
+Codex hook maps it to red with "permission prompt" (`internal/source/hooks/hooks.go`), so a Codex session
+waiting for an approval shows red.
+
+The author of another dashboard that reads Codex's rollout log writes that the log records no approval
+request, so their tool never marks a Codex session as waiting. That is their statement; we have not read
+the rollout log. It is the reason we chose hooks.
+
+Limits, unchanged: tested with simulated hook calls in CI only, never with the real Codex CLI. A question
+to the user (`request_user_input`) has no documented hook, so it is not detected. If another hook or rule
+approves the request, the dot stays red until the next `PostToolUse` turns it orange.

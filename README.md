@@ -79,7 +79,7 @@ The worst state across all sessions wins. Hover for a summary, click for the lis
 |---|---|---|
 | Claude Code, CLI and Desktop **Code** tab, on this machine | ✅ red / orange / green, live | Claude Code's own session files |
 | Claude **chat, Cowork, scheduled tasks** (Claude Desktop) | 🔴 only when they need you | Desktop's notifications (Windows) |
-| **GitHub Copilot CLI, OpenAI Codex CLI, Gemini CLI** (optional hooks) | 🧪 red / orange / green, from their hook events; not yet tested with the real CLIs | `agentsemaphore hooks install …` ([details](docs/AGENTS.md)) |
+| **GitHub Copilot CLI, OpenAI Codex CLI, Gemini CLI** (optional hooks) | 🧪 red / orange / green, from their hook events; not yet tested with the real CLIs. Codex turns red on an approval prompt through Codex's own documented `PermissionRequest` hook, not by reading its session log | `agentsemaphore hooks install …` ([details](docs/AGENTS.md)) |
 | Claude Code **in the cloud** or **on another machine over SSH** | 🔴 when a turn ends and needs you (silent progress summaries are ignored) | Desktop's notifications (Windows) |
 | …the same, while it asks for a permission mid-turn | 🔴 | Desktop's notifications (Windows) |
 | …the same, while a direct question is open mid-turn | ❌ not yet | no local signal ([#22](https://github.com/LuisPuertollano/AgentSemaphore/issues/22), [#24](https://github.com/LuisPuertollano/AgentSemaphore/issues/24)) |
