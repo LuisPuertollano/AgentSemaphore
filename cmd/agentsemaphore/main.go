@@ -89,7 +89,7 @@ func main() {
 			Menu     []string        `json:"menu"`
 			Settings config.Settings `json:"settings"`
 			Warning  string          `json:"warning,omitempty"`
-		}{Version: version, Language: lang, State: v.State.String(), Tooltip: v.Tooltip, Settings: settings, Sessions: []sessionJSON{}, Menu: menuRows(v, lang, time.Now())}
+		}{Version: version, Language: lang, State: v.State.String(), Tooltip: v.Tooltip, Settings: settings, Sessions: []sessionJSON{}, Menu: texts(menuRows(v, lang, time.Now()))}
 		for _, s := range v.Sessions {
 			js := sessionJSON{Name: s.Name, State: s.State.String(), Detail: s.Detail}
 			if !s.Since.IsZero() {

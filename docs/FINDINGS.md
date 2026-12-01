@@ -335,3 +335,15 @@ Each source now says since when a session is in its state; the menu sorts reds b
   change have none; `updated` stands in.
 - **Claude Desktop notifications:** the notification's arrival time.
 - A time in the future (clock mismatch) is not shown.
+
+## What a click on a session opens (2026-12-02, static reading and unit tests, no real machine)
+
+Claude Code's session file has `entrypoint`. The 2.1.333 binary maps these values (static reading):
+`cli` (and unknown values), `claude-vscode`, `sdk-cli`/`sdk-ts`/`sdk-py`, `mcp`, `local-agent`,
+`claude-code-github-action`, `claude-in-slack`/`claude_in_slack`, `claude-in-teams`, and `remote*` for
+cloud sessions. Claude Desktop's Code tab writes `claude-desktop` (seen on Windows, 2026-11-14).
+
+A click opens Claude Desktop for `claude-desktop` and `remote*` sessions and for Desktop notifications,
+VS Code for `claude-vscode`, and otherwise the session's `cwd` in the first of VS Code, Cursor or Windsurf
+on the PATH, or the file manager. The tray started at login on macOS has a short PATH, so there it will
+often be Finder unless `editor` names a full path. Not yet tried on a real machine.

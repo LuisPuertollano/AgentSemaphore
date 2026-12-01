@@ -26,6 +26,10 @@ In `main`, not yet in a release (testers on a release can skip this):
 - **Every system:** a new menu switch, **"Tell me when a new version is out"**, off by default. When you
   turn it on, AgentSemaphore asks GitHub once a day for the newest release and shows "⬆ New version …"
   in the menu, which opens the release page. Nothing is sent while it is off.
+- **Every system:** a click on a session in the menu opens it: Claude Desktop for its Code tab sessions and
+  notifications (Windows, macOS), VS Code for sessions started from the VS Code extension, and for the rest
+  the session's folder in VS Code, Cursor or Windsurf if one is installed, else the file manager. Another
+  editor: set `"editor": "zed"` (a program name or path) in `settings.json`. Does it open the right thing?
 
 New in alpha.7:
 - **Every system, Claude Code plan usage:** `agentsemaphore usage install claude` now also adds two Claude Code

@@ -17,6 +17,16 @@ type Session struct {
 	// Since is when the session entered this state (zero when the source does
 	// not know). Only shown and sorted on; it never changes the colour.
 	Since time.Time
+	// Open is what a click on the session's menu row opens.
+	Open Target
+}
+
+// Target is what a menu row opens: Claude Desktop, or a folder in an editor.
+// The zero value opens nothing (the row is not clickable).
+type Target struct {
+	Claude bool   // bring Claude Desktop to the front
+	Dir    string // else: open this folder
+	Editor string // preferred editor for Dir (e.g. "code"), else the user's choice
 }
 
 // Health says whether the source could be read at all.

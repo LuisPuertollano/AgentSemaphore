@@ -1,6 +1,6 @@
-// Package desktop talks to the Claude Desktop app: bring it to the front and,
-// on Windows, flash its taskbar button. Nothing here reads or changes Claude's
-// own settings.
+// Package desktop talks to the Claude Desktop app (bring it to the front and,
+// on Windows, flash its taskbar button) and opens folders and links. Nothing
+// here reads or changes Claude's own settings.
 package desktop
 
 import "errors"

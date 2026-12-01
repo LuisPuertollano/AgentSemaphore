@@ -60,7 +60,7 @@ func TestMenuRowsShowEachSourceAndWhatIsNotVisible(t *testing.T) {
 		{Source: "claudeCode", Sessions: []source.Session{{Name: "api", State: state.Red, Detail: "permission prompt"}}},
 		{Source: "claudeDesktopToasts"},
 	}, "en")
-	got := strings.Join(menuRows(v, "en", time.Now()), "\n")
+	got := strings.Join(texts(menuRows(v, "en", time.Now())), "\n")
 	for _, want := range []string{
 		"■ Claude Code sessions",
 		"🔴  api  (permission prompt)",
@@ -119,7 +119,7 @@ func TestMenuShowsHowLongRedsWaitAndGreensIdle(t *testing.T) {
 		{Name: "done", State: state.Green, Since: now.Add(-20 * time.Second)},
 		{Name: "future", State: state.Green, Since: now.Add(time.Hour)},
 	}}}, "es")
-	got := strings.Join(menuRows(v, "es", now), "\n")
+	got := strings.Join(texts(menuRows(v, "es", now)), "\n")
 	want := strings.Join([]string{
 		"🔴  old  (input needed · 1 h 5 min)",
 		"🔴  new  (permission prompt · 2 min)",
@@ -136,5 +136,24 @@ func TestMenuShowsHowLongRedsWaitAndGreensIdle(t *testing.T) {
 	}
 	if strings.Join(rows, "\n") != want {
 		t.Fatalf("menu:\n%s\nwant:\n%s", strings.Join(rows, "\n"), want)
+	}
+}
+
+func TestSessionRowsOpenTheirFolderButNotGreyOnes(t *testing.T) {
+	v := aggregate.Build([]source.Result{
+		{Source: "claudeCode", Sessions: []source.Session{
+			{Name: "api", State: state.Red, Open: source.Target{Dir: "/work/api"}},
+			{Name: "broken", State: state.Grey, Open: source.Target{Dir: "/work/x"}},
+		}},
+		{Source: "claudeDesktopToasts"},
+	}, "en")
+	var clickable []string
+	for _, r := range menuRows(v, "en", time.Now()) {
+		if r.clickable() {
+			clickable = append(clickable, strings.TrimSpace(r.Text))
+		}
+	}
+	if len(clickable) != 1 || !strings.Contains(clickable[0], "api") {
+		t.Fatalf("only the api row opens something: %q", clickable)
 	}
 }
