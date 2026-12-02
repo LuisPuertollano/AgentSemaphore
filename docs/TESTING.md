@@ -30,6 +30,10 @@ In `main`, not yet in a release (testers on a release can skip this):
   notifications (Windows, macOS), VS Code for sessions started from the VS Code extension, and for the rest
   the session's folder in VS Code, Cursor or Windsurf if one is installed, else the file manager. Another
   editor: set `"editor": "zed"` (a program name or path) in `settings.json`. Does it open the right thing?
+- **Claude Code plan usage** (after `agentsemaphore usage install claude`): each Claude Code session in the menu
+  says how full its context is, e.g. "(context 50 % of 400k)", once its status line has shown at least once.
+  It is measured against the auto-compact window you chose with `/autocompact` (else the full window, and
+  the label says "of the 1M window"). Does it match what you expect, or the follow-up plugin's figure?
 
 New in alpha.7:
 - **Every system, Claude Code plan usage:** `agentsemaphore usage install claude` now also adds two Claude Code

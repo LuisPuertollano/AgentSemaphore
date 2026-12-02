@@ -19,6 +19,11 @@ type Session struct {
 	Since time.Time
 	// Open is what a click on the session's menu row opens.
 	Open Target
+	// SessionID is the agent's own session id, when the source knows it.
+	SessionID string
+	// Context: how full the session's context is, ready to show
+	// ("42 % of 400k"), or empty. Menu only; it never changes the colour.
+	Context string
 }
 
 // Target is what a menu row opens: Claude Desktop, or a folder in an editor.

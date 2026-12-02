@@ -44,6 +44,8 @@ as internal.
    - Claude Code runs it with the status JSON on stdin.
    - It writes **only** these numbers to `<config dir>/usage/claude.json`: the two percentages, the two
      reset times, and when they were seen.
+   - Since 2026-12-02 it also keeps, per session, the session id and how full its context is (a percentage
+     and what it is of) in `<config dir>/usage/context/`, one small file per session, dropped after a day.
    - It then runs the user's own status line command, if there was one, with the same input, and prints
      that command's output unchanged. Without one, it prints a short line like `5h 23% · week 41%`.
    - It must never break the status line. On any problem it falls back to passing the input through.
@@ -67,9 +69,26 @@ as internal.
    - **Not verified with a real limit:** the hooks documentation names `rate_limit` and shows
      "API Error: Rate limit reached", but does not say in so many words that "You've hit your session limit"
      arrives as `StopFailure` `rate_limit`. Reports welcome.
-5. **No extra setting.** Nothing shows until `usage install claude` has been run and Claude Code has
+5. **Context per session (implemented 2026-12-02).** Each Claude Code session row in the menu adds
+   "context 50 % of 400k" once its status line has reported. It never changes the dot, and it never
+   suggests changing anything: it reads the size the user chose.
+   - Measured like the follow-up plugin: against the **auto-compact window the user chose** when that ends
+     before the context window, else against the context window ("37 % of the 1M window").
+   - The status line's `context_window.used_percentage` is always of the full window (documented), so the
+     tokens are `used_percentage × context_window_size`, divided by the chosen window.
+   - The chosen window is read the way Claude Code documents its precedence (model-config, "Set the
+     auto-compact window"): `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (the status line command inherits Claude Code's
+     environment), else `modelSettings.<model.id>.autoCompactWindow`, else `autoCompactWindow` in
+     `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR`).
+   - Not read: the `--autocompact` launch flag, project and managed settings files, and `auto` (no choice):
+     Claude Code sizes `auto` per session (400k on current 1M models, with documented exceptions) and does not
+     report it, so then the percentage is of the full window and the label says so.
+   - The status line's `session_id` is joined with the session file's `sessionId`; both are the conversation
+     id (checked on a real Claude Code 2.1.333 session: the session file's `sessionId` is the transcript's
+     file name, and it stayed the same across a restart with a new pid).
+6. **No extra setting.** Nothing shows until `usage install claude` has been run and Claude Code has
    reported usage.
-6. **Tests.**
+7. **Tests.**
    - Unit tests: parsing, missing windows, stale data, wrapper pass-through and failure.
    - e2e: Claude Code is simulated by running the wrapper with sample JSON taken from the docs.
 

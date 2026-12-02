@@ -15,8 +15,8 @@ import (
 )
 
 // runStatusline is what Claude Code runs as its status line once
-// "usage install claude" was done. It keeps only the rate-limit numbers from
-// the input, then shows the user's own status line (run with the same input)
+// "usage install claude" was done. It keeps only the rate-limit numbers and
+// each session's context percentage from the input, then shows the user's own status line (run with the same input)
 // or, if there was none, a short "5h 23% · 7d 41%". It always exits 0, and
 // on any problem it still prints something rather than break the line.
 func runStatusline() (code int) {
@@ -36,6 +36,13 @@ func runStatusline() (code int) {
 	c, ok := usage.Parse(data, now)
 	if ok {
 		if err := usage.Save(dir, c); err != nil {
+			hookLog("statusline: %v", err)
+		}
+	}
+	home, _ := os.UserHomeDir()
+	chosen := usage.ChosenFrom(os.Getenv("CLAUDE_CODE_AUTO_COMPACT_WINDOW"), usage.ClaudeSettings(home))
+	if cx, ok := usage.ParseContext(data, chosen, now); ok {
+		if err := usage.SaveContext(dir, cx); err != nil {
 			hookLog("statusline: %v", err)
 		}
 	}

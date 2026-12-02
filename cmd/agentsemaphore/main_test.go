@@ -10,6 +10,7 @@ import (
 
 	"github.com/LuisPuertollano/AgentSemaphore/internal/source"
 	"github.com/LuisPuertollano/AgentSemaphore/internal/state"
+	"github.com/LuisPuertollano/AgentSemaphore/internal/usage"
 )
 
 type panicky struct{}
@@ -155,5 +156,36 @@ func TestSessionRowsOpenTheirFolderButNotGreyOnes(t *testing.T) {
 	}
 	if len(clickable) != 1 || !strings.Contains(clickable[0], "api") {
 		t.Fatalf("only the api row opens something: %q", clickable)
+	}
+}
+
+func TestContextJoinsClaudeCodeSessionsOnly(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Now()
+	cx, _ := usage.ParseContext([]byte(`{"session_id":"abc","context_window":{"used_percentage":81,"context_window_size":200000}}`), nil, now)
+	if err := usage.SaveContext(dir, cx); err != nil {
+		t.Fatal(err)
+	}
+	results := []source.Result{
+		{Source: "claudeCode", Sessions: []source.Session{
+			{Name: "api", State: state.Orange, SessionID: "abc"},
+			{Name: "other", State: state.Green, SessionID: "zzz"},
+		}},
+		{Source: "agentHooks", Sessions: []source.Session{{Name: "Codex · x", State: state.Orange, SessionID: "abc"}}},
+	}
+	addContext(results, dir, "es", now)
+	if s := results[0].Sessions[0]; s.Context != "81 % de la ventana de 200k" {
+		t.Fatalf("joined by session id: %+v", s)
+	}
+	if results[0].Sessions[1].Context != "" || results[1].Sessions[0].Context != "" {
+		t.Fatal("no figure for other sessions or other sources")
+	}
+	v := aggregate.Build(results, "es")
+	got := strings.Join(texts(menuRows(v, "es", now)), "\n")
+	if !strings.Contains(got, "api  (contexto 81 % de la ventana de 200k)") {
+		t.Fatalf("menu:\n%s", got)
+	}
+	if v.State != state.Orange {
+		t.Fatalf("the context never changes the dot: %v", v.State)
 	}
 }

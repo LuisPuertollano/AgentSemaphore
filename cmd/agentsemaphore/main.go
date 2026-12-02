@@ -184,11 +184,31 @@ func poll(sources []source.Source, lang string) aggregate.View {
 	for _, s := range sources {
 		results = append(results, safePoll(s))
 	}
+	dir, dirErr := usage.Dir()
+	if dirErr == nil {
+		addContext(results, dir, lang, time.Now())
+	}
 	v := aggregate.Build(results, lang)
-	if dir, err := usage.Dir(); err == nil {
+	if dirErr == nil {
 		v.Usage = usage.MenuLines(dir, lang, time.Now())
 	}
 	return v
+}
+
+// addContext joins the context percentage that Claude Code's status line
+// reported (only after "usage install claude") to its sessions, by session id.
+func addContext(results []source.Result, dir, lang string, now time.Time) {
+	for i := range results {
+		if results[i].Source != claudecode.ID {
+			continue
+		}
+		for j := range results[i].Sessions {
+			s := &results[i].Sessions[j]
+			if c, ok := usage.ContextOf(dir, s.SessionID, now); ok {
+				s.Context = c.Label(i18n.T(lang, "menu.contextOf"), i18n.T(lang, "menu.contextOfWindow"))
+			}
+		}
+	}
 }
 
 // safePoll turns a panicking source into an Error result (grey), never a crash.
