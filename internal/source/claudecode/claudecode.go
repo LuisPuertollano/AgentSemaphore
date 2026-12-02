@@ -63,6 +63,7 @@ type file struct {
 	WaitingFor string `json:"waitingFor"`
 	ProcStart  string `json:"procStart"`
 	PidDomain  string `json:"pidDomain"`
+	Entrypoint string `json:"entrypoint"`
 	// since comes from statusUpdatedAt (undocumented, milliseconds); zero if
 	// it is missing or not a number. Read apart so a type change cannot make
 	// the whole file unreadable.
@@ -186,7 +187,7 @@ func (s *Source) Poll() source.Result {
 		if st == state.Grey {
 			detail = fmt.Sprintf("unknown status %q", f.Status)
 		}
-		res.Sessions = append(res.Sessions, source.Session{Name: displayName(f), State: st, Detail: detail, Since: f.since})
+		res.Sessions = append(res.Sessions, source.Session{Name: displayName(f), State: st, Detail: detail, Since: f.since, Open: target(f)})
 	}
 	for k := range s.failures {
 		if !seen[k] {
@@ -224,6 +225,22 @@ func (s *Source) pidReused(f file) bool {
 	}
 	got, ok := startOf(f.Pid)
 	return ok && got != want
+}
+
+// target: sessions of Claude Desktop's Code tab (and cloud sessions) open
+// Claude; VS Code extension sessions open their folder in VS Code; the rest
+// open their folder in the user's editor. Entrypoint values are from the
+// Claude Code 2.1.333 binary (static reading) and a real Desktop session file.
+func target(f file) source.Target {
+	switch {
+	case f.Entrypoint == "claude-desktop" || strings.HasPrefix(f.Entrypoint, "remote"):
+		return source.Target{Claude: true}
+	case f.Cwd == "":
+		return source.Target{}
+	case f.Entrypoint == "claude-vscode":
+		return source.Target{Dir: f.Cwd, Editor: "code"}
+	}
+	return source.Target{Dir: f.Cwd}
 }
 
 func displayName(f file) string {

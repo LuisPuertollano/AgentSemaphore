@@ -181,3 +181,22 @@ func TestStatusUpdatedAtIsReadSoftly(t *testing.T) {
 		t.Errorf("no time: %+v", m["c"])
 	}
 }
+
+func TestWhatARowOpens(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "101.json", `{"pid":101,"name":"desk","cwd":"/w/a","status":"idle","entrypoint":"claude-desktop"}`)
+	write(t, dir, "102.json", `{"pid":102,"name":"vs","cwd":"/w/b","status":"idle","entrypoint":"claude-vscode"}`)
+	write(t, dir, "103.json", `{"pid":103,"name":"cli","cwd":"/w/c","status":"idle","entrypoint":"cli"}`)
+	write(t, dir, "104.json", `{"pid":104,"name":"nocwd","status":"idle"}`)
+	m := byName(newSource(dir).Poll())
+	for name, want := range map[string]source.Target{
+		"desk":  {Claude: true},
+		"vs":    {Dir: "/w/b", Editor: "code"},
+		"cli":   {Dir: "/w/c"},
+		"nocwd": {},
+	} {
+		if m[name].Open != want {
+			t.Errorf("%s opens %+v, want %+v", name, m[name].Open, want)
+		}
+	}
+}

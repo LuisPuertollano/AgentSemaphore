@@ -26,14 +26,34 @@ import (
 // (group titles, sessions, notes); the rest are summarised as "+N".
 const maxMenuRows = 24
 
+// menuRow is one status line of the menu; a click opens Open, if set.
+type menuRow struct {
+	Text string
+	Open source.Target
+}
+
+func texts(rows []menuRow) []string {
+	out := make([]string, len(rows))
+	for i, r := range rows {
+		out[i] = r.Text
+	}
+	return out
+}
+
+// clickable: the row opens something that can be opened on this system.
+func (r menuRow) clickable() bool {
+	return r.Open.Dir != "" || r.Open.Claude && desktop.CanOpenClaude()
+}
+
 // menuRows turns the view into the status lines of the menu: one block per
 // source (title, then its sessions or a note), and finally what no source sees.
 // Reds show how long they have waited and greens how long they have been idle,
 // when the source knows.
-func menuRows(v aggregate.View, lang string, now time.Time) []string {
-	var rows []string
+func menuRows(v aggregate.View, lang string, now time.Time) []menuRow {
+	var rows []menuRow
+	add := func(s string) { rows = append(rows, menuRow{Text: s}) }
 	for _, g := range v.Groups {
-		rows = append(rows, "■ "+g.Title)
+		add("■ " + g.Title)
 		for _, s := range g.Sessions {
 			label := fmt.Sprintf("    %s  %s", dots[s.State], s.Name)
 			var info []string
@@ -51,18 +71,24 @@ func menuRows(v aggregate.View, lang string, now time.Time) []string {
 			if len(info) > 0 {
 				label += "  (" + strings.Join(info, " · ") + ")"
 			}
-			rows = append(rows, label)
+			r := menuRow{Text: label}
+			if s.State != state.Grey {
+				r.Open = s.Open
+			}
+			rows = append(rows, r)
 		}
 		if g.Note != "" && len(g.Sessions) == 0 {
-			rows = append(rows, "    "+g.Note)
+			add("    " + g.Note)
 		}
 	}
 	if len(v.Usage) > 0 {
-		rows = append(rows, "■ "+v.Usage[0])
-		rows = append(rows, v.Usage[1:]...)
+		add("■ " + v.Usage[0])
+		for _, u := range v.Usage[1:] {
+			add(u)
+		}
 	}
 	if v.NotVisible != "" {
-		rows = append(rows, "ⓘ "+v.NotVisible)
+		add("ⓘ " + v.NotVisible)
 	}
 	return rows
 }
@@ -78,6 +104,24 @@ func elapsed(since, now time.Time) (string, bool) {
 		return "<1 min", true
 	}
 	return usage.Until(d.Truncate(time.Minute)), true
+}
+
+// open does what a click on a session row asks for.
+func (cfg *trayConfig) open(t source.Target) {
+	var err error
+	switch {
+	case t.Claude:
+		err = desktop.OpenClaude()
+	case t.Dir != "":
+		editor := cfg.settings.Editor
+		if editor == "" {
+			editor = t.Editor
+		}
+		err = desktop.OpenFolder(t.Dir, editor) // the file manager if the editor is not installed
+	}
+	if err != nil {
+		cfg.log.Printf("open: %v", err)
+	}
 }
 
 type trayConfig struct {
@@ -126,10 +170,19 @@ func onReady(cfg trayConfig) {
 	systray.SetTooltip("AgentSemaphore: " + T("tooltip.starting"))
 
 	items := make([]*systray.MenuItem, maxMenuRows)
+	var shown atomic.Value // []menuRow currently in the menu
 	for i := range items {
 		items[i] = systray.AddMenuItem("", "")
 		items[i].Disable()
 		items[i].Hide()
+		go func(i int, it *systray.MenuItem) {
+			for range it.ClickedCh {
+				rows, _ := shown.Load().([]menuRow)
+				if i < len(rows) && rows[i].clickable() {
+					cfg.open(rows[i].Open)
+				}
+			}
+		}(i, items[i])
 	}
 	more := systray.AddMenuItem("", "")
 	more.Disable()
@@ -229,9 +282,15 @@ func onReady(cfg trayConfig) {
 		}
 		systray.SetTooltip(truncate("AgentSemaphore: "+v.Tooltip, 127))
 		rows := menuRows(v, cfg.lang, time.Now())
+		shown.Store(rows)
 		for i, it := range items {
 			if i < len(rows) {
-				it.SetTitle(rows[i])
+				it.SetTitle(rows[i].Text)
+				if rows[i].clickable() {
+					it.Enable()
+				} else {
+					it.Disable()
+				}
 				it.Show()
 			} else {
 				it.Hide()

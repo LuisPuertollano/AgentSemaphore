@@ -42,6 +42,10 @@ type Settings struct {
 	// UpdateCheck asks GitHub once a day for a newer release. Off unless the
 	// user turns it on: it is the only network request the app makes.
 	UpdateCheck bool `json:"updateCheck"`
+	// Editor opens a session's folder when its menu row is clicked: a program
+	// name or path, e.g. "code" or "cursor". Empty: VS Code, Cursor or Windsurf
+	// if one is installed, else the file manager.
+	Editor string `json:"editor"`
 	// Sources switches individual detection sources on or off.
 	Sources Sources `json:"sources"`
 }
