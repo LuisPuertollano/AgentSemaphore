@@ -3,13 +3,20 @@
 // its own sub-package and knows nothing about the tray.
 package source
 
-import "github.com/LuisPuertollano/AgentSemaphore/internal/state"
+import (
+	"time"
+
+	"github.com/LuisPuertollano/AgentSemaphore/internal/state"
+)
 
 // Session is one agent session (or one pending notification) a source found.
 type Session struct {
 	Name   string      // what the user recognises: session name, folder, chat title
 	State  state.State // Red, Orange, Green or Grey
 	Detail string      // e.g. "permission prompt", or why the state is unknown
+	// Since is when the session entered this state (zero when the source does
+	// not know). Only shown and sorted on; it never changes the colour.
+	Since time.Time
 }
 
 // Health says whether the source could be read at all.

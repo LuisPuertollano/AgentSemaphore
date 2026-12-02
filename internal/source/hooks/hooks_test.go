@@ -241,3 +241,30 @@ func TestInstallRefusesWhatItCannotParse(t *testing.T) {
 		t.Errorf("snippet: %v %s", err, s)
 	}
 }
+
+func TestSinceKeepsTheStartOfAState(t *testing.T) {
+	dir := t.TempDir()
+	at := func(event, input string, d time.Duration) {
+		t.Helper()
+		if err := Handle(dir, "codex", event, strings.NewReader(input), 0, t0.Add(d)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	in := `{"session_id":"x1","cwd":"/work/api","tool_name":"Bash"}`
+	at("PreToolUse", in, 0)
+	at("PermissionRequest", in, 10*time.Second)
+	at("PermissionRequest", in, 20*time.Second) // the same state again: still waiting since 10 s
+	s := sessions(t, dir, true)["Codex · api"]
+	if s.State != state.Red || !s.Since.Equal(t0.Add(10*time.Second)) {
+		t.Fatalf("red since the first request: %+v", s)
+	}
+	at("PostToolUse", in, 30*time.Second)
+	if s := sessions(t, dir, true)["Codex · api"]; s.State != state.Orange || !s.Since.Equal(t0.Add(30*time.Second)) {
+		t.Fatalf("a new state starts a new time: %+v", s)
+	}
+	// A file from an older version has no "since": "updated" stands in.
+	os.WriteFile(filepath.Join(dir, "codex-old.json"), []byte(`{"agent":"codex","session":"o","cwd":"/work/old","state":"red","updated":"`+t0.Format(time.RFC3339)+`"}`), 0o644)
+	if s := sessions(t, dir, true)["Codex · old"]; !s.Since.Equal(t0) {
+		t.Fatalf("old file: %+v", s)
+	}
+}

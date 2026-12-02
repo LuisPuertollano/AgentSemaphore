@@ -319,3 +319,19 @@ the rollout log. It is the reason we chose hooks.
 Limits, unchanged: tested with simulated hook calls in CI only, never with the real Codex CLI. A question
 to the user (`request_user_input`) has no documented hook, so it is not detected. If another hook or rule
 approves the request, the dot stays red until the next `PostToolUse` turns it orange.
+
+## Waiting times in the menu (2026-12-01, unit tests, CI e2e and one real session file)
+
+Each source now says since when a session is in its state; the menu sorts reds by it and shows
+"· 6 min" for reds and "idle · 12 min" for greens. It never changes the colour.
+
+- **Claude Code:** `statusUpdatedAt` in the session file (milliseconds, undocumented). Seen on a real
+  Claude Code 2.1.333 session (Linux, cloud container): `status: busy` with `statusUpdatedAt` about
+  6 minutes old while that turn ran and used many tools, so it marks the change of status, not every
+  step. Read on its own: a missing value or one that is not a number gives no time, and the session
+  still reads normally. Not yet checked on Windows or for `waiting`.
+- **Other agents (hooks):** our hook file gets a `since` that is kept while the same state repeats
+  (two `PermissionRequest` calls in a row still count from the first). Files written before this
+  change have none; `updated` stands in.
+- **Claude Desktop notifications:** the notification's arrival time.
+- A time in the future (clock mismatch) is not shown.

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/LuisPuertollano/AgentSemaphore/internal/aggregate"
 
@@ -59,7 +60,7 @@ func TestMenuRowsShowEachSourceAndWhatIsNotVisible(t *testing.T) {
 		{Source: "claudeCode", Sessions: []source.Session{{Name: "api", State: state.Red, Detail: "permission prompt"}}},
 		{Source: "claudeDesktopToasts"},
 	}, "en")
-	got := strings.Join(menuRows(v), "\n")
+	got := strings.Join(menuRows(v, "en", time.Now()), "\n")
 	for _, want := range []string{
 		"■ Claude Code sessions",
 		"🔴  api  (permission prompt)",
@@ -105,5 +106,35 @@ func TestLeftClickOpensClaude(t *testing.T) {
 		if !leftClickOpensClaude(g) {
 			t.Errorf("%s: left click should open Claude", g)
 		}
+	}
+}
+
+func TestMenuShowsHowLongRedsWaitAndGreensIdle(t *testing.T) {
+	now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	v := aggregate.Build([]source.Result{{Source: "claudeCode", Sessions: []source.Session{
+		{Name: "new", State: state.Red, Detail: "permission prompt", Since: now.Add(-2 * time.Minute)},
+		{Name: "old", State: state.Red, Detail: "input needed", Since: now.Add(-65 * time.Minute)},
+		{Name: "nodate", State: state.Red},
+		{Name: "busy", State: state.Orange, Since: now.Add(-time.Hour)},
+		{Name: "done", State: state.Green, Since: now.Add(-20 * time.Second)},
+		{Name: "future", State: state.Green, Since: now.Add(time.Hour)},
+	}}}, "es")
+	got := strings.Join(menuRows(v, "es", now), "\n")
+	want := strings.Join([]string{
+		"🔴  old  (input needed · 1 h 5 min)",
+		"🔴  new  (permission prompt · 2 min)",
+		"🔴  nodate",
+		"🟠  busy",
+		"🟢  done  (en reposo · <1 min)",
+		"🟢  future",
+	}, "\n")
+	var rows []string
+	for _, r := range strings.Split(got, "\n") {
+		if strings.HasPrefix(r, "    ") && !strings.HasPrefix(strings.TrimSpace(r), "nada") {
+			rows = append(rows, strings.TrimSpace(r))
+		}
+	}
+	if strings.Join(rows, "\n") != want {
+		t.Fatalf("menu:\n%s\nwant:\n%s", strings.Join(rows, "\n"), want)
 	}
 }

@@ -111,7 +111,7 @@ func (s *Source) Poll() source.Result {
 		case info.Kind == Unknown:
 			detail = "unrecognised notification"
 		}
-		res.Sessions = append(res.Sessions, source.Session{Name: info.Name, State: state.Red, Detail: detail})
+		res.Sessions = append(res.Sessions, source.Session{Name: info.Name, State: state.Red, Detail: detail, Since: t.Arrival})
 	}
 	return res
 }

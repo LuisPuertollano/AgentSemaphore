@@ -63,6 +63,25 @@ type file struct {
 	WaitingFor string `json:"waitingFor"`
 	ProcStart  string `json:"procStart"`
 	PidDomain  string `json:"pidDomain"`
+	// since comes from statusUpdatedAt (undocumented, milliseconds); zero if
+	// it is missing or not a number. Read apart so a type change cannot make
+	// the whole file unreadable.
+	since time.Time
+}
+
+// statusSince reads statusUpdatedAt leniently: any problem gives zero.
+func statusSince(data []byte) time.Time {
+	var raw struct {
+		At json.RawMessage `json:"statusUpdatedAt"`
+	}
+	if json.Unmarshal(data, &raw) != nil || len(raw.At) == 0 {
+		return time.Time{}
+	}
+	ms, err := strconv.ParseFloat(string(raw.At), 64)
+	if err != nil || ms <= 0 {
+		return time.Time{}
+	}
+	return time.UnixMilli(int64(ms))
 }
 
 // New returns a source for the current user's ~/.claude/sessions.
@@ -131,6 +150,7 @@ func (s *Source) Poll() source.Result {
 		data, err := os.ReadFile(filepath.Join(s.Dir, key))
 		if err == nil {
 			err = json.Unmarshal(data, &f)
+			f.since = statusSince(data)
 		}
 		if err != nil {
 			s.failures[key]++
@@ -166,7 +186,7 @@ func (s *Source) Poll() source.Result {
 		if st == state.Grey {
 			detail = fmt.Sprintf("unknown status %q", f.Status)
 		}
-		res.Sessions = append(res.Sessions, source.Session{Name: displayName(f), State: st, Detail: detail})
+		res.Sessions = append(res.Sessions, source.Session{Name: displayName(f), State: st, Detail: detail, Since: f.since})
 	}
 	for k := range s.failures {
 		if !seen[k] {

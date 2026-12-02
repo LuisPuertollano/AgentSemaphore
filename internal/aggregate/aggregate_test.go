@@ -3,6 +3,7 @@ package aggregate
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/LuisPuertollano/AgentSemaphore/internal/source"
 	"github.com/LuisPuertollano/AgentSemaphore/internal/state"
@@ -87,5 +88,31 @@ func TestHooksGroupHiddenUntilInstalled(t *testing.T) {
 	present := []source.Result{{Source: "agentHooks", Health: source.OK}}
 	if g := Build(present, "en").Groups; len(g) != 1 || !strings.Contains(g[0].Title, "Other agents") {
 		t.Fatalf("hooks installed: group expected, got %+v", g)
+	}
+}
+
+func TestRedsWaitingLongestComeFirst(t *testing.T) {
+	t0 := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	v := Build([]source.Result{
+		{Source: "claudeCode", Sessions: []source.Session{
+			{Name: "a", State: state.Red, Since: t0.Add(5 * time.Minute)},
+			{Name: "b", State: state.Red},
+			{Name: "c", State: state.Green, Since: t0},
+			{Name: "d", State: state.Red, Since: t0},
+		}},
+		{Source: "claudeDesktopToasts", Sessions: []source.Session{{Name: "chat", State: state.Red, Since: t0.Add(time.Minute)}}},
+	}, "en")
+	var got []string
+	for _, s := range v.Sessions {
+		got = append(got, s.Name)
+	}
+	if strings.Join(got, ",") != "d,chat,a,b,c" {
+		t.Fatalf("order %v", got)
+	}
+	if !strings.HasSuffix(v.Tooltip, "\nd, chat, a, b") {
+		t.Fatalf("tooltip lists the longest wait first: %q", v.Tooltip)
+	}
+	if g := v.Groups[0].Sessions; g[0].Name != "d" || g[1].Name != "a" || g[2].Name != "b" {
+		t.Fatalf("group order %+v", g)
 	}
 }

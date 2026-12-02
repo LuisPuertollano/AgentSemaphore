@@ -22,6 +22,7 @@
   "source.agentHooks": "अन्य एजेंट (Copilot, Codex, Gemini CLI)",
   "source.error": "{source}: पढ़ा नहीं जा सका ({detail})",
   "menu.sourceNothing": "कुछ भी लंबित नहीं",
+  "menu.idle": "निष्क्रिय",
   "menu.sourceAbsent": "इस सिस्टम पर नहीं मिला",
   "menu.toastsRedOnly": "केवल वही दिखाता है जिसमें आपकी ज़रूरत है",
   "menu.notVisible": "दिखाई नहीं देता: डायलॉग खुले होने पर क्लाउड सत्र, दूसरी मशीनें",

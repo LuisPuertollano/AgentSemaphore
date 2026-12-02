@@ -49,6 +49,9 @@ type Record struct {
 	Detail  string    `json:"detail,omitempty"`
 	Event   string    `json:"event"`
 	Updated time.Time `json:"updated"`
+	// Since: when the session entered State (kept across events that repeat
+	// the same state). Older files have none; Updated stands in.
+	Since   time.Time `json:"since"`
 	Pid     int       `json:"pid,omitempty"`     // the agent process
 	PidName string    `json:"pidName,omitempty"` // its executable name when recorded
 }
@@ -218,7 +221,13 @@ func Handle(dir, agent, event string, in io.Reader, parentPid int, now time.Time
 	}
 	pid, name := agentProcess(parentPid)
 	r := Record{Agent: agent, Session: session, Cwd: p.Cwd, State: a.state.String(), Detail: a.detail,
-		Event: event, Updated: now.UTC(), Pid: pid, PidName: name}
+		Event: event, Updated: now.UTC(), Since: now.UTC(), Pid: pid, PidName: name}
+	if old, err := os.ReadFile(path); err == nil {
+		var prev Record
+		if json.Unmarshal(old, &prev) == nil && prev.State == r.State && !prev.Since.IsZero() && !prev.Since.After(r.Since) {
+			r.Since = prev.Since
+		}
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
@@ -326,7 +335,11 @@ func (s *Source) Poll() source.Result {
 		if st == state.Grey {
 			detail = fmt.Sprintf("unknown state %q", r.State)
 		}
-		res.Sessions = append(res.Sessions, source.Session{Name: displayName(r), State: st, Detail: detail})
+		since := r.Since
+		if since.IsZero() {
+			since = r.Updated
+		}
+		res.Sessions = append(res.Sessions, source.Session{Name: displayName(r), State: st, Detail: detail, Since: since})
 	}
 	sort.Slice(res.Sessions, func(i, j int) bool { return res.Sessions[i].Name < res.Sessions[j].Name })
 	return res

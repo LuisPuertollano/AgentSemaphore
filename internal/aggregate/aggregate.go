@@ -17,7 +17,7 @@ import (
 type View struct {
 	State    state.State
 	Tooltip  string
-	Sessions []source.Session // sorted: worst state first, then by name
+	Sessions []source.Session // sorted: see less
 	// Groups is the menu: one group per source, so it is clear what is watched.
 	Groups []Group
 	// NotVisible says what no source can see (shown at the end of the menu).
@@ -40,6 +40,25 @@ var hiddenWhenAbsent = map[string]bool{"agentHooks": true}
 // notes per source shown next to its title (only red is detected from notifications).
 var titleNotes = map[string]string{"claudeDesktopToasts": "menu.toastsRedOnly"}
 
+// less orders sessions by urgency: worst state first; among reds, the one
+// waiting longest first (a red with no known time after those with one);
+// otherwise by name, so the menu does not jump around.
+func less(a, b source.Session) bool {
+	if a.State != b.State {
+		return a.State > b.State
+	}
+	if a.State == state.Red && !a.Since.Equal(b.Since) {
+		switch {
+		case a.Since.IsZero():
+			return false
+		case b.Since.IsZero():
+			return true
+		}
+		return a.Since.Before(b.Since)
+	}
+	return a.Name < b.Name
+}
+
 // Build turns source results into a View in the given language.
 func Build(results []source.Result, lang string) View {
 	var sessions []source.Session
@@ -52,12 +71,7 @@ func Build(results []source.Result, lang string) View {
 			sessions = append(sessions, source.Session{Name: name, State: state.Grey, Detail: r.Detail})
 		}
 	}
-	sort.SliceStable(sessions, func(i, j int) bool {
-		if sessions[i].State != sessions[j].State {
-			return sessions[i].State > sessions[j].State
-		}
-		return sessions[i].Name < sessions[j].Name
-	})
+	sort.SliceStable(sessions, func(i, j int) bool { return less(sessions[i], sessions[j]) })
 	states := make([]state.State, len(sessions))
 	count := map[state.State]int{}
 	for i, s := range sessions {
@@ -81,12 +95,7 @@ func Build(results []source.Result, lang string) View {
 			g.Sessions = []source.Session{{Name: i18n.T(lang, "source."+r.Source), State: state.Grey, Detail: r.Detail}}
 		default:
 			g.Sessions = append([]source.Session(nil), r.Sessions...)
-			sort.SliceStable(g.Sessions, func(i, j int) bool {
-				if g.Sessions[i].State != g.Sessions[j].State {
-					return g.Sessions[i].State > g.Sessions[j].State
-				}
-				return g.Sessions[i].Name < g.Sessions[j].Name
-			})
+			sort.SliceStable(g.Sessions, func(i, j int) bool { return less(g.Sessions[i], g.Sessions[j]) })
 			if len(g.Sessions) == 0 {
 				g.Note = i18n.T(lang, "menu.sourceNothing")
 			}

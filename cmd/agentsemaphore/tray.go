@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"runtime"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/LuisPuertollano/AgentSemaphore/internal/icon"
 	"github.com/LuisPuertollano/AgentSemaphore/internal/source"
 	"github.com/LuisPuertollano/AgentSemaphore/internal/state"
+	"github.com/LuisPuertollano/AgentSemaphore/internal/usage"
 )
 
 // maxMenuRows is how many lines the status part of the menu can show
@@ -25,14 +27,28 @@ const maxMenuRows = 24
 
 // menuRows turns the view into the status lines of the menu: one block per
 // source (title, then its sessions or a note), and finally what no source sees.
-func menuRows(v aggregate.View) []string {
+// Reds show how long they have waited and greens how long they have been idle,
+// when the source knows.
+func menuRows(v aggregate.View, lang string, now time.Time) []string {
 	var rows []string
 	for _, g := range v.Groups {
 		rows = append(rows, "■ "+g.Title)
 		for _, s := range g.Sessions {
 			label := fmt.Sprintf("    %s  %s", dots[s.State], s.Name)
+			var info []string
 			if s.Detail != "" && (s.State == state.Red || s.State == state.Grey) {
-				label += "  (" + s.Detail + ")"
+				info = append(info, s.Detail)
+			}
+			if d, ok := elapsed(s.Since, now); ok {
+				switch s.State {
+				case state.Red:
+					info = append(info, d)
+				case state.Green:
+					info = append(info, i18n.T(lang, "menu.idle"), d)
+				}
+			}
+			if len(info) > 0 {
+				label += "  (" + strings.Join(info, " · ") + ")"
 			}
 			rows = append(rows, label)
 		}
@@ -48,6 +64,19 @@ func menuRows(v aggregate.View) []string {
 		rows = append(rows, "ⓘ "+v.NotVisible)
 	}
 	return rows
+}
+
+// elapsed formats how long ago since was ("<1 min", "6 min", "2 h 5 min",
+// "3 d"). Unknown or future times (a clock mismatch) show nothing.
+func elapsed(since, now time.Time) (string, bool) {
+	if since.IsZero() || since.After(now.Add(time.Minute)) {
+		return "", false
+	}
+	d := now.Sub(since)
+	if d < time.Minute {
+		return "<1 min", true
+	}
+	return usage.Until(d.Truncate(time.Minute)), true
 }
 
 type trayConfig struct {
@@ -187,7 +216,7 @@ func onReady(cfg trayConfig) {
 			prev = v.State
 		}
 		systray.SetTooltip(truncate("AgentSemaphore: "+v.Tooltip, 127))
-		rows := menuRows(v)
+		rows := menuRows(v, cfg.lang, time.Now())
 		for i, it := range items {
 			if i < len(rows) {
 				it.SetTitle(rows[i])

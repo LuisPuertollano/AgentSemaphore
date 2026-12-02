@@ -22,6 +22,7 @@
   "source.agentHooks": "Otros agentes (Copilot, Codex, Gemini CLI)",
   "source.error": "{source}: no se puede leer ({detail})",
   "menu.sourceNothing": "nada pendiente",
+  "menu.idle": "en reposo",
   "menu.sourceAbsent": "no encontrado en este sistema",
   "menu.toastsRedOnly": "solo muestra lo que te necesita",
   "menu.notVisible": "No visible: sesiones en la nube con un diálogo abierto, otras máquinas",

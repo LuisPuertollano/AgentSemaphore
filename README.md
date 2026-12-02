@@ -60,7 +60,8 @@ are welcome.
 | <img src="docs/images/dot-orange.png" width="18"> **Orange** | An agent is **working** and does not need you |
 | <img src="docs/images/dot-green.png" width="18"> **Green** | **All quiet.** Nothing is waiting for you |
 
-The worst state across all sessions wins. Hover for a summary, click for the list of sessions.
+The worst state across all sessions wins. Hover for a summary, click for the list of sessions:
+the one that has waited longest comes first, with how long it has waited ("permission prompt · 6 min").
 
 ## How it works
 
