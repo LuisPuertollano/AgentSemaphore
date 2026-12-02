@@ -102,6 +102,8 @@ for p in "$P0" "$P1" "$P2"; do kill -0 "$p" 2>/dev/null || fail "fake claude pro
 ok 'fake claude processes are running'
 
 [ "$(state)" = green ] || fail 'no sessions -> green'; ok 'no sessions -> green'
+[ "$(once | json 'd["settings"]["updateCheck"]')" = False ] || fail 'the update notice is off by default'
+ok 'the update notice is off by default (nothing is sent anywhere)'
 once | json '"\n".join(d["menu"])' | grep -q 'Claude Code' || fail 'menu names the Claude Code source'
 ok 'menu names the Claude Code source'
 

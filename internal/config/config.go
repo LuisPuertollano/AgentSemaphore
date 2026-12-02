@@ -39,6 +39,9 @@ type Settings struct {
 	PollIntervalMs int `json:"pollIntervalMs"`
 	// FlashOnRed flashes the agent's window in the taskbar on a change to red.
 	FlashOnRed bool `json:"flashOnRed"`
+	// UpdateCheck asks GitHub once a day for a newer release. Off unless the
+	// user turns it on: it is the only network request the app makes.
+	UpdateCheck bool `json:"updateCheck"`
 	// Sources switches individual detection sources on or off.
 	Sources Sources `json:"sources"`
 }

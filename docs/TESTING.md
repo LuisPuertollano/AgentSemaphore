@@ -23,6 +23,9 @@ In `main`, not yet in a release (testers on a release can skip this):
 - **Every system:** the menu puts the session that has waited longest first and says how long it has
   waited, e.g. "api  (permission prompt · 6 min)"; idle sessions say "idle · 12 min". Claude Desktop
   notifications count from when they arrived. Please tell us if a time looks wrong.
+- **Every system:** a new menu switch, **"Tell me when a new version is out"**, off by default. When you
+  turn it on, AgentSemaphore asks GitHub once a day for the newest release and shows "⬆ New version …"
+  in the menu, which opens the release page. Nothing is sent while it is off.
 
 New in alpha.7:
 - **Every system, Claude Code plan usage:** `agentsemaphore usage install claude` now also adds two Claude Code
@@ -114,4 +117,5 @@ seen yet.
 ## Privacy
 
 AgentSemaphore is local only: no accounts, no servers, no telemetry. It never sends anything anywhere,
-including your test report: you write that yourself, on GitHub.
+including your test report: you write that yourself, on GitHub. The one exception is off unless you turn
+it on in the menu: "Tell me when a new version is out" asks GitHub's public releases list once a day.

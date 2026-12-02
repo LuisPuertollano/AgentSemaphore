@@ -71,7 +71,9 @@ the one that has waited longest comes first, with how long it has waited ("permi
 
 - **Read-only.** For Claude it reads what Claude already writes: no hooks, no settings changed. For Copilot,
   Codex and Gemini CLI it can register an observer hook, only when you ask for it ([docs/AGENTS.md](docs/AGENTS.md)).
-- **Local and private.** No accounts, no servers, no telemetry. Nothing leaves your machine.
+- **Local and private.** No accounts, no servers, no telemetry. Nothing leaves your machine. The one exception
+  is off unless you turn it on: "Tell me when a new version is out" asks GitHub once a day for the newest
+  release, a plain request that carries nothing about you or your agents.
 - **Fails soft.** If a format changes upstream, the dot turns grey and the tooltip says which source; it never shows a wrong green.
 
 ## What it can see — and what it cannot (yet)
