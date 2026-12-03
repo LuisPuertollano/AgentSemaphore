@@ -339,7 +339,7 @@ func (s *Source) Poll() source.Result {
 		if since.IsZero() {
 			since = r.Updated
 		}
-		res.Sessions = append(res.Sessions, source.Session{Name: displayName(r), State: st, Detail: detail, Since: since, Open: source.Target{Dir: r.Cwd}})
+		res.Sessions = append(res.Sessions, source.Session{Name: displayName(r), State: st, Detail: detail, Since: since, Open: source.Target{Dir: r.Cwd, Pid: r.Pid}})
 	}
 	sort.Slice(res.Sessions, func(i, j int) bool { return res.Sessions[i].Name < res.Sessions[j].Name })
 	return res

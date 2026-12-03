@@ -30,6 +30,9 @@ In `main`, not yet in a release (testers on a release can skip this):
   notifications (Windows, macOS), VS Code for sessions started from the VS Code extension, and for the rest
   the session's folder in VS Code, Cursor or Windsurf if one is installed, else the file manager. Another
   editor: set `"editor": "zed"` (a program name or path) in `settings.json`. Does it open the right thing?
+- **Windows:** a click on a Claude Code or CLI-agent session first brings **its own terminal or editor window**
+  to the front (Windows Terminal, VS Code, Cursor, a classic console…); only if none is found does it open the
+  folder. It brings the window, not the tab. Does the right window come to the front, also when minimized?
 - **Claude Code plan usage** (after `agentsemaphore usage install claude`): each Claude Code session in the menu
   says how full its context is, e.g. "(context 50 % of 400k)", once its status line has shown at least once.
   It is measured against the auto-compact window you chose with `/autocompact` (else the full window, and

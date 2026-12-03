@@ -191,9 +191,9 @@ func TestWhatARowOpens(t *testing.T) {
 	m := byName(newSource(dir).Poll())
 	for name, want := range map[string]source.Target{
 		"desk":  {Claude: true},
-		"vs":    {Dir: "/w/b", Editor: "code"},
-		"cli":   {Dir: "/w/c"},
-		"nocwd": {},
+		"vs":    {Dir: "/w/b", Editor: "code", Pid: 102},
+		"cli":   {Dir: "/w/c", Pid: 103},
+		"nocwd": {Pid: 104},
 	} {
 		if m[name].Open != want {
 			t.Errorf("%s opens %+v, want %+v", name, m[name].Open, want)

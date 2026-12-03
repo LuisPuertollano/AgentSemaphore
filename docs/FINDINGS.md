@@ -363,3 +363,19 @@ often be Finder unless `editor` names a full path. Not yet tried on a real machi
   the engine, while AgentSemaphore shows "% of the 1M window". Both say what the number is of. Also not
   read: `--autocompact`, project and managed settings.
 - Not yet compared with follow-up's figure in one real session.
+
+## Bringing a session's own window to the front (2026-12-03, Windows; unit tests and CI only)
+
+A click on a Claude Code or CLI-agent session walks up from the agent's process to the first parent that owns
+a visible top-level window, and brings it to the front (restored if minimized):
+- Windows Terminal: the shell's parent is `WindowsTerminal.exe`, which owns the window.
+- VS Code, Cursor: the shell runs under the editor's pty host, whose parent owns the editor window.
+- Classic console: no parent owns it; the tray attaches to the agent's console for a moment
+  (`AttachConsole` + `GetConsoleWindow`). Under a pseudo console (Windows Terminal, VS Code) that window is
+  hidden and is skipped.
+- Safety: a parent counts only if it started before the child (Windows keeps a dead parent's id, and ids are
+  reused); the walk stops at `explorer.exe` (it owns the taskbar) and after 12 levels. Without a window,
+  the folder opens as before.
+- It brings the window, not the tab: Windows Terminal and VS Code have no supported way to pick a tab from
+  outside. macOS and X11 are next; on Wayland a program may not raise another's window.
+- Not yet tried on a real machine (Luis's Windows 11 ARM64 laptop is the first).
