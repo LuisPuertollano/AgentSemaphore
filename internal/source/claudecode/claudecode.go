@@ -229,19 +229,20 @@ func (s *Source) pidReused(f file) bool {
 }
 
 // target: sessions of Claude Desktop's Code tab (and cloud sessions) open
-// Claude; VS Code extension sessions open their folder in VS Code; the rest
-// open their folder in the user's editor. Entrypoint values are from the
+// Claude; the rest first bring their own terminal or editor window to the
+// front (Windows), else open their folder: VS Code extension sessions in VS
+// Code, the others in the user's editor. Entrypoint values are from the
 // Claude Code 2.1.333 binary (static reading) and a real Desktop session file.
 func target(f file) source.Target {
 	switch {
 	case f.Entrypoint == "claude-desktop" || strings.HasPrefix(f.Entrypoint, "remote"):
 		return source.Target{Claude: true}
 	case f.Cwd == "":
-		return source.Target{}
+		return source.Target{Pid: f.Pid}
 	case f.Entrypoint == "claude-vscode":
-		return source.Target{Dir: f.Cwd, Editor: "code"}
+		return source.Target{Dir: f.Cwd, Editor: "code", Pid: f.Pid}
 	}
-	return source.Target{Dir: f.Cwd}
+	return source.Target{Dir: f.Cwd, Pid: f.Pid}
 }
 
 func displayName(f file) string {

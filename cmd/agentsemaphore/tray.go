@@ -42,7 +42,7 @@ func texts(rows []menuRow) []string {
 
 // clickable: the row opens something that can be opened on this system.
 func (r menuRow) clickable() bool {
-	return r.Open.Dir != "" || r.Open.Claude && desktop.CanOpenClaude()
+	return r.Open.Dir != "" || r.Open.Claude && desktop.CanOpenClaude() || r.Open.Pid > 0 && desktop.CanFocus()
 }
 
 // menuRows turns the view into the status lines of the menu: one block per
@@ -115,6 +115,8 @@ func (cfg *trayConfig) open(t source.Target) {
 	switch {
 	case t.Claude:
 		err = desktop.OpenClaude()
+	case t.Pid > 0 && desktop.FocusSession(t.Pid):
+		return // its terminal or editor window is in front now
 	case t.Dir != "":
 		editor := cfg.settings.Editor
 		if editor == "" {
