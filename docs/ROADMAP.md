@@ -97,6 +97,11 @@ Next:
   `quota_auto_resume_*`), installed with the status line, additive, removed exactly. Not yet seen with a
   real usage limit.
 - Later: Copilot (OpenTelemetry file export) if requested.
+- ✅ Context per Claude Code session in the menu ("context 50 % of 400k"), from the same status line, measured
+  against the auto-compact window the user chose (2026-12-03). Never changes the dot.
+- Considered, not planned (2026-12-03): cost per session. Claude Code's status line also reports
+  `cost.total_cost_usd`, so it would be cheap to show, but on a subscription plan it is not what the user
+  pays and it adds noise; the plan usage above is what matters. To be taken up again only if users ask.
 
 ## Phase 5 — Public release
 - ✅ Repo public, MIT, README with visuals, contributing guide, pre-releases.
@@ -111,6 +116,11 @@ Next:
 - Everything free; no telemetry.
 
 ## Ideas (not scheduled)
+- Comparison with similar tools (2026-12-01), what came out of it: Codex approvals documented as detected
+  through its hook (✅), menu by urgency with waiting times (✅), opt-in update notice (✅), click a session to
+  open it (✅) and, on Windows, to bring its own window to the front (✅; macOS and X11 next). Not done:
+  a global shortcut (the tray library cannot open its menu from code), grouping subagents (they write no
+  session files), AI-generated session titles (titles only live in transcripts, which are not read).
 - Cloud and Remote Control sessions from the user's own claude.ai session list (undocumented; opt-in).
 - Detect sessions that ended their turn with a plain-text question ("idle but needs you").
 - Claude Code sessions that Claude Desktop runs on SSH hosts.
