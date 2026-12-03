@@ -21,6 +21,10 @@ with Claude Desktop and Claude Code. Everything else has been tested in CI only,
 | **Claude Code plan usage** (any system; "limit reached" new in alpha.7) | After `agentsemaphore usage install claude`: does the menu show your 5-hour and weekly usage? If you hit a usage limit, does it say "limit reached", and does that go once the limit resets? ([docs/USAGE.md](USAGE.md)) |
 
 In `main`, not yet in a release (testers on a release can skip this):
+- **Windows:** each session row in the menu now has a real coloured dot (in alpha.8 the emoji dots all
+  looked grey there), the tooltip leaves out "0 …" counts and fits Windows' 63 characters, and a waiting
+  Claude Code session of Claude Desktop is no longer counted twice (once for its session, once for its
+  notification).
 - **macOS:** a click on a Claude Code or CLI-agent session brings **its terminal or editor app** (Terminal, iTerm2,
   VS Code, …) to the front, without asking for Accessibility permission. Does it?
 - **Linux on X11** (with `xdotool` or `wmctrl` installed): the same click brings the session's own terminal or

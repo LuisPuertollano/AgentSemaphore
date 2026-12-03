@@ -393,3 +393,22 @@ The same walk up the agent's parents as on Windows, with each system's own notio
   the walk finds it. Nothing is tried on Wayland (`XDG_SESSION_TYPE=wayland`), where a program may not raise
   another's window, nor without `DISPLAY`.
 - The walk also stops at `launchd`, `loginwindow`, `systemd`, `init`, `gnome-shell`, `plasmashell` and KWin.
+
+## alpha.8 on a real Windows 11 ARM64 laptop (2026-12-03, Luis, two screenshots)
+
+Seen working: version line "v0.1.0-alpha.8"; red dot; the waiting session first with
+"(permission prompt · <1 min)"; an idle session with "(en reposo · 11 h 26 min)"; the Desktop notification of
+the same session with "(Claude Code (Desktop) · <1 min)"; the update switch present, and no "new version" row
+(alpha.8 is the newest). Not yet reported: clicks on rows, window focus, context percentages.
+
+Found, and fixed in the next pull request:
+- **Tooltip cut at 63 characters.** Windows showed "AgentSemaphore: 2 te esperan · 0 trabajando · 1 en
+  reposo⏎Tests" — exactly 63 characters — although `NOTIFYICONDATA.szTip` (fyne.io/systray) has room for 127.
+  Now: limit 63 on Windows, "0 …" counts left out, and an unreadable source named before the waiting names.
+- **One waiting session counted twice.** A Claude Code session of Claude Desktop waits in its session file and
+  also posts a notification titled "<folder> · <session title>" ("scratch-2026-12-03-5b8b67 · Tests del agent
+  semaphore"), so the tooltip said "2 te esperan". Such a notification is now left out while a Claude Code
+  session with that title is red; once the session stops waiting, the notification counts again until seen.
+- **Grey dots in the menu.** Windows draws menu text with GDI, which renders the 🔴 🟠 🟢 emoji in monochrome:
+  every row had the same grey hatched circle. On Windows the rows now carry a real coloured icon
+  (`MenuItem.SetIcon`, the tray's own dot), and the text has no emoji.

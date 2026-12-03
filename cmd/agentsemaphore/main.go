@@ -36,6 +36,7 @@ import (
 	"github.com/LuisPuertollano/AgentSemaphore/internal/source/claudecode"
 	"github.com/LuisPuertollano/AgentSemaphore/internal/source/hooks"
 	"github.com/LuisPuertollano/AgentSemaphore/internal/source/toasts"
+	"github.com/LuisPuertollano/AgentSemaphore/internal/state"
 	"github.com/LuisPuertollano/AgentSemaphore/internal/usage"
 )
 
@@ -184,6 +185,7 @@ func poll(sources []source.Source, lang string) aggregate.View {
 	for _, s := range sources {
 		results = append(results, safePoll(s))
 	}
+	dropDesktopEchoes(results)
 	dir, dirErr := usage.Dir()
 	if dirErr == nil {
 		addContext(results, dir, lang, time.Now())
@@ -193,6 +195,45 @@ func poll(sources []source.Source, lang string) aggregate.View {
 		v.Usage = usage.MenuLines(dir, lang, time.Now())
 	}
 	return v
+}
+
+// dropDesktopEchoes removes a Claude Desktop notification about a local
+// Claude Code session that its own session file already shows waiting, so
+// one waiting session is not counted twice (seen on Windows with alpha.8:
+// "2 waiting" for one session). The notification's title is "<folder> ·
+// <session title>"; the session file's name is the session title.
+func dropDesktopEchoes(results []source.Result) {
+	waiting := map[string]bool{}
+	for _, r := range results {
+		if r.Source != claudecode.ID {
+			continue
+		}
+		for _, s := range r.Sessions {
+			if s.State == state.Red {
+				waiting[s.Name] = true
+			}
+		}
+	}
+	if len(waiting) == 0 {
+		return
+	}
+	for i := range results {
+		if results[i].Source != toasts.ID {
+			continue
+		}
+		kept := results[i].Sessions[:0]
+		for _, s := range results[i].Sessions {
+			title := s.Name
+			if j := strings.LastIndex(title, " · "); j >= 0 {
+				title = title[j+len(" · "):]
+			}
+			if s.Detail == toasts.DetailLocalCode && (waiting[s.Name] || waiting[title]) {
+				continue
+			}
+			kept = append(kept, s)
+		}
+		results[i].Sessions = kept
+	}
 }
 
 // addContext joins the context percentage that Claude Code's status line

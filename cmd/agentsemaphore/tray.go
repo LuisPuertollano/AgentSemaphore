@@ -30,7 +30,17 @@ const maxMenuRows = 24
 type menuRow struct {
 	Text string
 	Open source.Target
+	// Session rows: their state, and the text without the coloured emoji,
+	// for menus that draw the dot as an icon instead (Windows).
+	Dot    state.State
+	HasDot bool
+	Plain  string
 }
+
+// menuIcons: Windows draws menu text with GDI, which shows the coloured dot
+// emoji in grey (seen on Windows 11 ARM64 with alpha.8: red, orange and green
+// rows looked the same), so there the dot is a real icon on each row.
+var menuIcons = runtime.GOOS == "windows"
 
 func texts(rows []menuRow) []string {
 	out := make([]string, len(rows))
@@ -56,6 +66,7 @@ func menuRows(v aggregate.View, lang string, now time.Time) []menuRow {
 		add("■ " + g.Title)
 		for _, s := range g.Sessions {
 			label := fmt.Sprintf("    %s  %s", dots[s.State], s.Name)
+			plain := "    " + s.Name
 			var info []string
 			if s.Detail != "" && (s.State == state.Red || s.State == state.Grey) {
 				info = append(info, s.Detail)
@@ -73,8 +84,9 @@ func menuRows(v aggregate.View, lang string, now time.Time) []menuRow {
 			}
 			if len(info) > 0 {
 				label += "  (" + strings.Join(info, " · ") + ")"
+				plain += "  (" + strings.Join(info, " · ") + ")"
 			}
-			r := menuRow{Text: label}
+			r := menuRow{Text: label, Dot: s.State, HasDot: true, Plain: plain}
 			if s.State != state.Grey {
 				r.Open = s.Open
 			}
@@ -129,6 +141,27 @@ func (cfg *trayConfig) open(t source.Target) {
 	}
 }
 
+// setRowIcon gives a row its dot icon (or a blank one) when that changes and
+// returns the title to show next to it.
+func setRowIcon(it *systray.MenuItem, current *int, r menuRow) string {
+	want := 1 // blank
+	if r.HasDot {
+		want = 2 + int(r.Dot)
+	}
+	if *current != want {
+		if r.HasDot {
+			it.SetIcon(iconBytes(r.Dot))
+		} else {
+			it.SetIcon(icon.ICO(icon.Blank()))
+		}
+		*current = want
+	}
+	if r.HasDot {
+		return r.Plain
+	}
+	return r.Text
+}
+
 type trayConfig struct {
 	sources      []source.Source
 	lang         string
@@ -175,7 +208,8 @@ func onReady(cfg trayConfig) {
 	systray.SetTooltip("AgentSemaphore: " + T("tooltip.starting"))
 
 	items := make([]*systray.MenuItem, maxMenuRows)
-	var shown atomic.Value // []menuRow currently in the menu
+	rowIcons := make([]int, maxMenuRows) // what each row's icon shows now (Windows): 0 none yet
+	var shown atomic.Value               // []menuRow currently in the menu
 	for i := range items {
 		items[i] = systray.AddMenuItem("", "")
 		items[i].Disable()
@@ -285,12 +319,16 @@ func onReady(cfg trayConfig) {
 			}
 			prev = v.State
 		}
-		systray.SetTooltip(truncate("AgentSemaphore: "+v.Tooltip, 127))
+		systray.SetTooltip(truncate("AgentSemaphore: "+v.Tooltip, tooltipLimit))
 		rows := menuRows(v, cfg.lang, time.Now())
 		shown.Store(rows)
 		for i, it := range items {
 			if i < len(rows) {
-				it.SetTitle(rows[i].Text)
+				title := rows[i].Text
+				if menuIcons {
+					title = setRowIcon(it, &rowIcons[i], rows[i])
+				}
+				it.SetTitle(title)
 				if rows[i].clickable() {
 					it.Enable()
 				} else {
@@ -334,7 +372,14 @@ func summary(v aggregate.View) string {
 	return s
 }
 
-// truncate keeps the tooltip within the Windows limit (127 UTF-16 units),
+// tooltipLimit: Windows 11 showed only the first 63 characters of the tray
+// tooltip (alpha.8 on ARM64, 2026-12-03), although the API takes 127. Other
+// systems show longer tooltips; 127 keeps them reasonable.
+const tooltipLimitWindows = 63
+
+var tooltipLimit = map[bool]int{true: tooltipLimitWindows, false: 127}[runtime.GOOS == "windows"]
+
+// truncate keeps s within max UTF-16 units, the last one an "…" when cut,
 // cutting on a rune boundary.
 func truncate(s string, max int) string {
 	units := 0

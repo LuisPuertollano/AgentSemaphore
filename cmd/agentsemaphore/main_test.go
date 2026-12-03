@@ -189,3 +189,58 @@ func TestContextJoinsClaudeCodeSessionsOnly(t *testing.T) {
 		t.Fatalf("the context never changes the dot: %v", v.State)
 	}
 }
+
+func TestOneWaitingSessionIsNotCountedTwice(t *testing.T) {
+	results := []source.Result{
+		{Source: "claudeCode", Sessions: []source.Session{{Name: "Tests del agent semaphore", State: state.Red, Detail: "permission prompt"}}},
+		{Source: "claudeDesktopToasts", Sessions: []source.Session{
+			{Name: "scratch-2026-12-03-5b8b67 · Tests del agent semaphore", State: state.Red, Detail: "Claude Code (Desktop)"},
+			{Name: "another chat", State: state.Red, Detail: "chat/Cowork"},
+			{Name: "repo · Other session", State: state.Red, Detail: "Claude Code (Desktop)"},
+		}},
+	}
+	dropDesktopEchoes(results)
+	var names []string
+	for _, s := range results[1].Sessions {
+		names = append(names, s.Name)
+	}
+	if strings.Join(names, "|") != "another chat|repo · Other session" {
+		t.Fatalf("kept %q", names)
+	}
+	if v := aggregate.Build(results, "es"); !strings.HasPrefix(v.Tooltip, "3 te esperan") {
+		t.Fatalf("tooltip %q", v.Tooltip)
+	}
+	// Once the session no longer waits, its notification counts again (until it is seen).
+	results = []source.Result{
+		{Source: "claudeCode", Sessions: []source.Session{{Name: "Tests del agent semaphore", State: state.Green}}},
+		{Source: "claudeDesktopToasts", Sessions: []source.Session{{Name: "x · Tests del agent semaphore", State: state.Red, Detail: "Claude Code (Desktop)"}}},
+	}
+	dropDesktopEchoes(results)
+	if len(results[1].Sessions) != 1 {
+		t.Fatal("kept while the session is not red")
+	}
+}
+
+func TestRowsCarryTheirStateForMenuIcons(t *testing.T) {
+	v := aggregate.Build([]source.Result{{Source: "claudeCode", Sessions: []source.Session{
+		{Name: "api", State: state.Red, Detail: "permission prompt"},
+	}}}, "en")
+	rows := menuRows(v, "en", time.Now())
+	var r menuRow
+	for _, x := range rows {
+		if x.HasDot {
+			r = x
+		}
+	}
+	if r.Dot != state.Red || r.Plain != "    api  (permission prompt)" || !strings.Contains(r.Text, "🔴  api") {
+		t.Fatalf("%+v", r)
+	}
+	if rows[0].HasDot {
+		t.Fatal("a group title has no dot")
+	}
+	// Windows shows 63 characters of a tray tooltip.
+	long := truncate("AgentSemaphore: "+strings.Repeat("x", 100), tooltipLimitWindows)
+	if n := len([]rune(long)); n != 63 || !strings.HasSuffix(long, "…") {
+		t.Fatalf("%d %q", n, long)
+	}
+}

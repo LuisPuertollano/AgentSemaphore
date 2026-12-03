@@ -107,7 +107,7 @@ func (s *Source) Poll() source.Result {
 		case info.Origin == OriginCloud:
 			detail = "Claude Code (cloud)"
 		case info.Origin == OriginLocal:
-			detail = "Claude Code (Desktop)"
+			detail = DetailLocalCode
 		case info.Kind == Unknown:
 			detail = "unrecognised notification"
 		}
@@ -115,6 +115,10 @@ func (s *Source) Poll() source.Result {
 	}
 	return res
 }
+
+// DetailLocalCode marks a notification from a Claude Code session that Claude
+// Desktop runs on this machine; that session usually also has a session file.
+const DetailLocalCode = "Claude Code (Desktop)"
 
 // String is for logs.
 func (i Info) String() string {
