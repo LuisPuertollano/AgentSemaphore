@@ -62,8 +62,8 @@ are welcome.
 
 The worst state across all sessions wins. Hover for a summary, click for the list of sessions:
 the one that has waited longest comes first, with how long it has waited ("permission prompt · 6 min").
-Click a session to open it: on Windows its own terminal or editor window comes to the front (the window, not
-the tab); otherwise its folder opens in your editor (VS Code, Cursor or Windsurf, else the file manager;
+Click a session to open it: its own terminal or editor window comes to the front (Windows; macOS: the app;
+Linux on X11 with `xdotool` or `wmctrl`; the window, not the tab); otherwise its folder opens in your editor (VS Code, Cursor or Windsurf, else the file manager;
 `"editor"` in the settings file picks another), or Claude Desktop for its own sessions and notifications.
 
 ## How it works

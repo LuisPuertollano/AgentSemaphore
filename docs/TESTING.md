@@ -20,6 +20,12 @@ with Claude Desktop and Claude Code. Everything else has been tested in CI only,
 | **Windows, any** (new in alpha.8) | Click a session in the menu: does **its own terminal or editor window** come to the front (Windows Terminal, VS Code, Cursor, a classic console), also when minimized? |
 | **Claude Code plan usage** (any system; "limit reached" new in alpha.7) | After `agentsemaphore usage install claude`: does the menu show your 5-hour and weekly usage? If you hit a usage limit, does it say "limit reached", and does that go once the limit resets? ([docs/USAGE.md](USAGE.md)) |
 
+In `main`, not yet in a release (testers on a release can skip this):
+- **macOS:** a click on a Claude Code or CLI-agent session brings **its terminal or editor app** (Terminal, iTerm2,
+  VS Code, …) to the front, without asking for Accessibility permission. Does it?
+- **Linux on X11** (with `xdotool` or `wmctrl` installed): the same click brings the session's own terminal or
+  editor window to the front. Not on Wayland, where a program may not raise another's window.
+
 New in alpha.8:
 - **Every system:** the menu puts the session that has waited longest first and says how long it has
   waited, e.g. "api  (permission prompt · 6 min)"; idle sessions say "idle · 12 min". Claude Desktop

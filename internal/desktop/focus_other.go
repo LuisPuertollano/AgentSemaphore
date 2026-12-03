@@ -1,7 +1,7 @@
-//go:build !windows
+//go:build !windows && !darwin && !linux
 
 package desktop
 
-const canFocus = false
+func canFocus() bool { return false }
 
 func focusSession(int) bool { return false }

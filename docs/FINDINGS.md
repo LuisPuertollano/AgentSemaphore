@@ -379,3 +379,17 @@ a visible top-level window, and brings it to the front (restored if minimized):
 - It brings the window, not the tab: Windows Terminal and VS Code have no supported way to pick a tab from
   outside. macOS and X11 are next; on Wayland a program may not raise another's window.
 - Not yet tried on a real machine (Luis's Windows 11 ARM64 laptop is the first).
+
+## Bringing a session's window to the front on macOS and X11 (2026-12-03, unit tests and CI builds only)
+
+The same walk up the agent's parents as on Windows, with each system's own notion of "a window":
+- **macOS:** the first parent that is a regular app (`NSRunningApplication` with a Dock icon: Terminal, iTerm2,
+  VS Code…) is activated with all its windows. No Accessibility permission is needed for that; picking one
+  window of the app would need it, so the app is the unit. Whether macOS 14+ lets a menu bar app activate
+  another app this way from a menu click is not yet checked on a real Mac.
+- **Linux, X11:** the first parent that owns a visible window (`_NET_WM_PID`), found and activated with
+  `xdotool` (`search --onlyvisible --pid`, `windowactivate`) or else `wmctrl` (`-lp`, `-i -a`), when one of
+  them is installed. GNOME Terminal's shells run under `gnome-terminal-server`, which owns its windows, so
+  the walk finds it. Nothing is tried on Wayland (`XDG_SESSION_TYPE=wayland`), where a program may not raise
+  another's window, nor without `DISPLAY`.
+- The walk also stops at `launchd`, `loginwindow`, `systemd`, `init`, `gnome-shell`, `plasmashell` and KWin.
