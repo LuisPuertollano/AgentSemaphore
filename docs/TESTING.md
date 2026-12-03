@@ -8,7 +8,7 @@ A report takes about five minutes. "All fine" is a useful report too:
 
 ## What to check now
 
-Newest pre-release: **v0.1.0-alpha.7** (2026-11-25). Already checked on a real machine: Windows 11 ARM64
+Newest pre-release: **v0.1.0-alpha.8** (2026-12-03). Already checked on a real machine: Windows 11 ARM64
 with Claude Desktop and Claude Code. Everything else has been tested in CI only, so it needs you most:
 
 | Where | What we most want to know |
@@ -17,9 +17,10 @@ with Claude Desktop and Claude Code. Everything else has been tested in CI only,
 | **Linux desktops** (GNOME, KDE Plasma, Cinnamon, XFCE, …) | Does the dot appear in the panel, with the right colour, tooltip and menu? GNOME 50 with the AppIndicator extension and KDE Plasma 6.6 (X11 session) are checked in CI on virtual displays (Ubuntu 26.04): reports from real sessions, Plasma on Wayland, other versions and other desktops are what we lack |
 | **Copilot CLI, Codex CLI, Gemini CLI** (any system) | After `agentsemaphore hooks install <agent>`: red when the agent asks you something, orange while it works, green when it is done ([docs/AGENTS.md](AGENTS.md)) |
 | **Windows x64** | The same as on ARM64: dot, red on a Claude Desktop notification, left click opens Claude |
+| **Windows, any** (new in alpha.8) | Click a session in the menu: does **its own terminal or editor window** come to the front (Windows Terminal, VS Code, Cursor, a classic console), also when minimized? |
 | **Claude Code plan usage** (any system; "limit reached" new in alpha.7) | After `agentsemaphore usage install claude`: does the menu show your 5-hour and weekly usage? If you hit a usage limit, does it say "limit reached", and does that go once the limit resets? ([docs/USAGE.md](USAGE.md)) |
 
-In `main`, not yet in a release (testers on a release can skip this):
+New in alpha.8:
 - **Every system:** the menu puts the session that has waited longest first and says how long it has
   waited, e.g. "api  (permission prompt · 6 min)"; idle sessions say "idle · 12 min". Claude Desktop
   notifications count from when they arrived. Please tell us if a time looks wrong.
