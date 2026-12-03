@@ -8,7 +8,11 @@ const maxAncestors = 12
 // stopAt: processes whose windows are never the session's own (the Windows
 // shell owns the taskbar and desktop; a session started from the Start menu
 // or Explorer has it as an ancestor).
-var stopAt = map[string]bool{"explorer.exe": true, "svchost.exe": true, "services.exe": true, "wininit.exe": true}
+var stopAt = map[string]bool{
+	"explorer.exe": true, "svchost.exe": true, "services.exe": true, "wininit.exe": true, // Windows
+	"launchd": true, "loginwindow": true, // macOS
+	"systemd": true, "init": true, "gnome-shell": true, "plasmashell": true, "kwin_x11": true, "kwin_wayland": true, // Linux
+}
 
 // procTree is what the walk needs from the system; tests replace it.
 type procTree struct {
@@ -41,13 +45,13 @@ func findWindow(pid int, t procTree) (uintptr, bool) {
 	return 0, false
 }
 
-// CanFocus reports whether FocusSession can work on this system.
-func CanFocus() bool { return canFocus }
+// CanFocus reports whether FocusSession can work on this system now.
+func CanFocus() bool { return canFocus() }
 
 // FocusSession brings the window an agent process runs in to the front: its
 // terminal or editor. false when none was found (the caller falls back).
 func FocusSession(pid int) bool {
-	if pid <= 0 || !canFocus {
+	if pid <= 0 || !canFocus() {
 		return false
 	}
 	return focusSession(pid)

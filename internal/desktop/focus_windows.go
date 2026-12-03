@@ -11,7 +11,7 @@ import (
 	"github.com/LuisPuertollano/AgentSemaphore/internal/proc"
 )
 
-const canFocus = true
+func canFocus() bool { return true }
 
 var (
 	kernel32            = windows.NewLazySystemDLL("kernel32.dll")
