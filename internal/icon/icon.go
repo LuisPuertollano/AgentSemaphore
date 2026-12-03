@@ -64,6 +64,13 @@ func PNGSize(s state.State, size int) []byte {
 	return buf.Bytes()
 }
 
+// Blank is a fully transparent 32×32 PNG: a menu row without a dot.
+func Blank() []byte {
+	var buf bytes.Buffer
+	_ = png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, size, size)))
+	return buf.Bytes()
+}
+
 // ICO wraps a PNG in a single-image .ico container (PNG-in-ICO, Windows Vista+),
 // which is what the Windows tray API wants.
 func ICO(pngData []byte) []byte {

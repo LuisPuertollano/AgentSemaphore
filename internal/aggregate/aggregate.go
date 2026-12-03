@@ -40,6 +40,23 @@ var hiddenWhenAbsent = map[string]bool{"agentHooks": true}
 // notes per source shown next to its title (only red is detected from notifications).
 var titleNotes = map[string]string{"claudeDesktopToasts": "menu.toastsRedOnly"}
 
+// dropZeros removes the "0 …" parts of the summary ("2 waiting · 0 working ·
+// 1 idle" → "2 waiting · 1 idle"); every language starts each part with its
+// number. At least one part stays.
+func dropZeros(summary string) string {
+	parts := strings.Split(summary, " · ")
+	var kept []string
+	for _, p := range parts {
+		if !strings.HasPrefix(p, "0 ") {
+			kept = append(kept, p)
+		}
+	}
+	if len(kept) == 0 {
+		return summary
+	}
+	return strings.Join(kept, " · ")
+}
+
 // less orders sessions by urgency: worst state first; among reds, the one
 // waiting longest first (a red with no known time after those with one);
 // otherwise by name, so the menu does not jump around.
@@ -107,22 +124,24 @@ func Build(results []source.Result, lang string) View {
 	if len(sessions) == 0 {
 		b.WriteString(i18n.T(lang, "tooltip.allQuiet"))
 	} else {
-		b.WriteString(i18n.T(lang, "tooltip.summary",
+		b.WriteString(dropZeros(i18n.T(lang, "tooltip.summary",
 			"waiting", strconv.Itoa(count[state.Red]),
 			"working", strconv.Itoa(count[state.Orange]),
-			"idle", strconv.Itoa(count[state.Green])))
-		var waiting []string
-		for _, s := range sessions {
-			if s.State == state.Red {
-				waiting = append(waiting, s.Name)
-			}
-		}
-		if len(waiting) > 0 {
-			b.WriteString("\n" + strings.Join(waiting, ", "))
-		}
+			"idle", strconv.Itoa(count[state.Green]))))
 	}
+	// What cannot be read comes before the names: Windows shows only the
+	// first 63 characters of a tray tooltip.
 	if len(blind) > 0 {
 		b.WriteString("\n" + i18n.T(lang, "tooltip.unknown", "sources", strings.Join(blind, ", ")))
+	}
+	var waiting []string
+	for _, s := range sessions {
+		if s.State == state.Red {
+			waiting = append(waiting, s.Name)
+		}
+	}
+	if len(waiting) > 0 {
+		b.WriteString("\n" + strings.Join(waiting, ", "))
 	}
 	v.Tooltip = b.String()
 	return v

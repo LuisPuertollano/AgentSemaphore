@@ -116,3 +116,24 @@ func TestRedsWaitingLongestComeFirst(t *testing.T) {
 		t.Fatalf("group order %+v", g)
 	}
 }
+
+func TestTooltipLeavesOutZeroCountsInEveryLanguage(t *testing.T) {
+	for _, lang := range []string{"en", "es", "de", "fr", "it", "zh", "hi"} {
+		v := Build([]source.Result{{Source: "claudeCode", Sessions: []source.Session{
+			{Name: "a", State: state.Red}, {Name: "b", State: state.Green},
+		}}}, lang)
+		first := strings.SplitN(v.Tooltip, "\n", 2)[0]
+		if strings.Contains(first, "0 ") || strings.Count(first, " · ") != 1 {
+			t.Errorf("%s: %q", lang, first)
+		}
+	}
+	// A source that cannot be read comes before the names (Windows shows 63 characters).
+	v := Build([]source.Result{
+		{Source: "claudeCode", Sessions: []source.Session{{Name: "a-very-long-session-name", State: state.Red}}},
+		{Source: "agentHooks", Health: source.Error, Detail: "x"},
+	}, "en")
+	lines := strings.Split(v.Tooltip, "\n")
+	if len(lines) != 3 || !strings.HasPrefix(lines[1], "Cannot read") || lines[2] != "a-very-long-session-name" {
+		t.Fatalf("%q", v.Tooltip)
+	}
+}
