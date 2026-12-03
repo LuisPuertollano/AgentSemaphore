@@ -347,3 +347,19 @@ A click opens Claude Desktop for `claude-desktop` and `remote*` sessions and for
 VS Code for `claude-vscode`, and otherwise the session's `cwd` in the first of VS Code, Cursor or Windsurf
 on the PATH, or the file manager. The tray started at login on macOS has a short PATH, so there it will
 often be Finder unless `editor` names a full path. Not yet tried on a real machine.
+
+## Context per session: what the percentage is of (2026-12-02, docs, settings file and CI only)
+
+- Claude Code's docs say the status line's `context_window.used_percentage` counts against the model's full
+  context window, so with `auto` at 400k on a 1M model, compaction runs when it reads about 37 %.
+- The follow-up plugin measures against the auto-compact window when it ends before the context window
+  (it gets the threshold from Claude Code's mod API, `$.session.usage({ breakdown })`). AgentSemaphore runs
+  outside Claude Code and cannot call that API, so it reads the window the user chose (environment variable,
+  then `modelSettings.<model>.autoCompactWindow`, then `autoCompactWindow`) and divides by it.
+- Seen on a real cloud session (Claude Code 2.1.333): after `/autocompact keep all`, `~/.claude/settings.json`
+  had `modelSettings.<model>.autoCompactWindow: 1000000` for every model; the same container also had
+  `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=92` in its environment, which is not documented and is not read.
+- **Known difference from follow-up:** on `auto` (no choice) follow-up shows "% of auto-compact at 400k" from
+  the engine, while AgentSemaphore shows "% of the 1M window". Both say what the number is of. Also not
+  read: `--autocompact`, project and managed settings.
+- Not yet compared with follow-up's figure in one real session.

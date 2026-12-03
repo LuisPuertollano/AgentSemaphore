@@ -64,6 +64,7 @@ type file struct {
 	ProcStart  string `json:"procStart"`
 	PidDomain  string `json:"pidDomain"`
 	Entrypoint string `json:"entrypoint"`
+	SessionID  string `json:"sessionId"`
 	// since comes from statusUpdatedAt (undocumented, milliseconds); zero if
 	// it is missing or not a number. Read apart so a type change cannot make
 	// the whole file unreadable.
@@ -187,7 +188,7 @@ func (s *Source) Poll() source.Result {
 		if st == state.Grey {
 			detail = fmt.Sprintf("unknown status %q", f.Status)
 		}
-		res.Sessions = append(res.Sessions, source.Session{Name: displayName(f), State: st, Detail: detail, Since: f.since, Open: target(f)})
+		res.Sessions = append(res.Sessions, source.Session{Name: displayName(f), State: st, Detail: detail, Since: f.since, Open: target(f), SessionID: f.SessionID})
 	}
 	for k := range s.failures {
 		if !seen[k] {

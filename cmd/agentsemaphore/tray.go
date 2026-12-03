@@ -68,6 +68,9 @@ func menuRows(v aggregate.View, lang string, now time.Time) []menuRow {
 					info = append(info, i18n.T(lang, "menu.idle"), d)
 				}
 			}
+			if s.Context != "" && s.State != state.Grey {
+				info = append(info, i18n.T(lang, "menu.context", "fill", s.Context))
+			}
 			if len(info) > 0 {
 				label += "  (" + strings.Join(info, " · ") + ")"
 			}

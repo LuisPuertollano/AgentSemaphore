@@ -192,6 +192,18 @@ menu | grep -q 'Plan usage' && menu | grep -q '5 h 24 %.*week 41 %' || { once; f
 ok 'menu shows the plan usage (5 h 24 %, week 41 %)'
 [ "$(state)" = green ] || fail 'usage never changes the dot'
 ok 'usage never changes the dot'
+# Context per session: the status line input's session_id joins the session file's sessionId.
+printf '{"pid": %s, "sessionId": "e2e-s1", "name": "e2e-ctx", "status": "idle", "kind": "interactive"}\n' "$P0" > "$SES/$P0.json"
+# 20 % of a 1M window with a 400k auto-compact window chosen for the model: 50 % of 400k, as follow-up shows it.
+python3 - "$HOME/.claude/settings.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p)); d["modelSettings"] = {"claude-e2e": {"autoCompactWindow": 400000}}; json.dump(d, open(p, "w"))
+PY
+printf '{"session_id":"e2e-s1","model":{"id":"claude-e2e"},"context_window":{"used_percentage":20,"context_window_size":1000000}}' | "$EXE" statusline >/dev/null
+menu | grep -q 'e2e-ctx .*context 50 % of 400k' || { once; fail 'menu shows the session context against the chosen auto-compact window'; }
+ok 'menu shows the session context against the chosen auto-compact window (50 % of 400k)'
+[ "$(state)" = green ] || fail 'context never changes the dot'
+rm -f "$SES/$P0.json"
 [ "$("$EXE" usage status claude)" = installed ] || fail 'usage status claude: installed (status line and limit hooks)'
 ok 'usage status claude: installed (status line and limit hooks)'
 # Run our limit hooks the way Claude Code does (exec form: command + args, event JSON on stdin).

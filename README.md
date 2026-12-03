@@ -93,7 +93,8 @@ Click a session to open it: its folder in your editor (VS Code, Cursor or Windsu
 
 **Optional: your Claude plan usage in the menu** (5-hour and weekly windows, from Claude Code's own status line):
 `agentsemaphore usage install claude`. It also adds two Claude Code hooks next to yours, so the menu says
-"limit reached" when a usage limit stops Claude Code. Your own status line and hooks keep working, and
+"limit reached" when a usage limit stops Claude Code, and each Claude Code session says how full its context
+is, against the auto-compact window you chose ("context 50 % of 400k"). Your own status line and hooks keep working, and
 `usage uninstall claude` puts everything back. It never changes the dot. Details: [docs/USAGE.md](docs/USAGE.md).
 
 Everything measured so far, including what is broken upstream, is in [docs/FINDINGS.md](docs/FINDINGS.md).
