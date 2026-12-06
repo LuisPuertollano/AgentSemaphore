@@ -33,6 +33,7 @@ type Target struct {
 	Dir    string // else: open this folder
 	Editor string // preferred editor for Dir (e.g. "code"), else the user's choice
 	Pid    int    // the agent process: first try to bring its terminal or editor window to the front
+	Name   string // the session's name, to tell its window from others of the same program
 }
 
 // Health says whether the source could be read at all.

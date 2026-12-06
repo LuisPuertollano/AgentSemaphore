@@ -21,6 +21,10 @@ with Claude Desktop and Claude Code. Everything else has been tested in CI only,
 | **Claude Code plan usage** (any system; "limit reached" new in alpha.7) | After `agentsemaphore usage install claude`: does the menu show your 5-hour and weekly usage? If you hit a usage limit, does it say "limit reached", and does that go once the limit resets? ([docs/USAGE.md](USAGE.md)) |
 
 In `main`, not yet in a release (testers on a release can skip this):
+- **Windows:** with several Windows Terminal windows, a click on a Claude Code session now brings **the window
+  that holds its tab** (in alpha.8 it brought the front Windows Terminal window, which could be another one).
+  It still cannot switch to the tab inside that window. The log (`agentsemaphore.log`) says how each window was
+  found: "focus pid …: console" is the exact one.
 - **Windows:** each session row in the menu now has a real coloured dot (in alpha.8 the emoji dots all
   looked grey there), the tooltip leaves out "0 …" counts and fits Windows' 63 characters, and a waiting
   Claude Code session of Claude Desktop is no longer counted twice (once for its session, once for its

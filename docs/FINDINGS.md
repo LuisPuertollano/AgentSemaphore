@@ -412,3 +412,23 @@ Found, and fixed in the next pull request:
 - **Grey dots in the menu.** Windows draws menu text with GDI, which renders the 🔴 🟠 🟢 emoji in monochrome:
   every row had the same grey hatched circle. On Windows the rows now carry a real coloured icon
   (`MenuItem.SetIcon`, the tray's own dot), and the text has no emoji.
+
+## Wrong terminal window with several Windows Terminal windows (2026-12-06, Luis, alpha.8, Windows 11 ARM64)
+
+Reported: a click on a Claude Code CLI session brought "a CLI window, not the right one": the right program,
+the wrong window. Cause: every Windows Terminal window and tab belongs to one `WindowsTerminal.exe`, so the
+walk up the parents reached that process and took its front window.
+
+Fix: first ask the session's own console. The tray attaches to the agent's console for a moment
+(`AttachConsole`, `GetConsoleWindow`). Under Windows Terminal that console window is a hidden 0×0 popup that
+Windows Terminal makes **owned by the terminal window holding the tab**, and re-owns when the tab moves to
+another window (microsoft/terminal PR #12899, which checks "the owner of the ConPTY window handle", and
+discussion #17147, where a maintainer describes the popup as "owned by Windows Terminal"). Its owner
+(`GetWindow(GW_OWNER)`) is the exact window. A classic console window is used as it is.
+
+Without such a console (VS Code's terminal, Cursor), the walk up the parents now takes, among the program's
+windows, one whose title contains the session's name or its folder (VS Code titles name the folder), else the
+front one. Each click logs how the window was found.
+
+Limits: the tab inside the window is not selected (Windows Terminal offers no way to pick a tab of another
+process's session from outside). Not yet tried on the real machine.

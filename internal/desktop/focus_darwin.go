@@ -31,11 +31,22 @@ func canFocus() bool { return true }
 // focusSession: on macOS the unit is the app, not the window. The walk finds
 // the first parent that is a regular app (the terminal or editor) and
 // activates it; that needs no Accessibility permission.
-func focusSession(pid int) bool {
-	app, ok := findWindow(pid, procTree{
+func focusSession(pid int, hints []string) (bool, string) {
+	app, how, ok := findWindow(pid, hints, procTree{
 		parent: proc.Parent,
 		name:   proc.Name,
-		window: func(p int) (uintptr, bool) { return uintptr(p), C.isApp(C.int(p)) != 0 },
+		windows: func(p int) []window {
+			if C.isApp(C.int(p)) == 0 {
+				return nil
+			}
+			return []window{{h: uintptr(p)}}
+		},
 	})
-	return ok && C.activateApp(C.int(app)) != 0
+	if !ok {
+		return false, how
+	}
+	if C.activateApp(C.int(app)) == 0 {
+		return false, "app found; macOS did not activate it"
+	}
+	return true, "app activated (its windows, not one tab)"
 }
