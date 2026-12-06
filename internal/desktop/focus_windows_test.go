@@ -9,18 +9,18 @@ import (
 	"github.com/LuisPuertollano/AgentSemaphore/internal/proc"
 )
 
-// Runs the real system calls: the walk from this test process ends (at a
+// Runs the real system calls: the search from this test process ends (at a
 // window, the shell, or the top of the tree) and never panics.
-func TestRealTreeWalkEnds(t *testing.T) {
-	h, ok := findWindow(os.Getpid(), procTree{parent: olderParent, name: proc.Name, window: topWindowOf, console: consoleOf})
-	t.Logf("window %#x found %v", h, ok)
-	if _, ok := topWindowOf(-1); ok {
+func TestRealSearchEnds(t *testing.T) {
+	h, how, ok := findWindow(os.Getpid(), []string{"go"}, procTree{parent: olderParent, name: proc.Name, windows: topWindowsOf, console: consoleOf})
+	t.Logf("window %#x found %v (%s)", h, ok, how)
+	if ws := topWindowsOf(-1); len(ws) != 0 {
 		t.Error("no process, no window")
 	}
 	if p, ok := olderParent(os.Getpid()); ok && p <= 4 {
 		t.Errorf("parent %d", p)
 	}
-	if FocusSession(0) {
+	if ok, _ := FocusSession(0); ok {
 		t.Error("pid 0 focuses nothing")
 	}
 }

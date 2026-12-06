@@ -5,17 +5,17 @@ package desktop
 import "testing"
 
 func TestX11WindowListsAreRead(t *testing.T) {
-	if w, ok := firstWindow([]byte("\n77594629\n77594631\n")); !ok || w != 77594629 {
-		t.Fatalf("xdotool: %d %v", w, ok)
+	if ws := xdotoolWindows([]byte("\n77594629\n77594631\n")); len(ws) != 2 || ws[0].h != 77594629 {
+		t.Fatalf("xdotool: %+v", ws)
 	}
-	if _, ok := firstWindow([]byte("")); ok {
+	if ws := xdotoolWindows([]byte("")); len(ws) != 0 {
 		t.Fatal("no window")
 	}
 	list := []byte("0x03c00007  0 1234   host Terminal\n0x04a00003 -1 999 host panel\n0x04e0000a  0 4321   host Code - api\n")
-	if w, ok := wmctrlWindow(list, 4321); !ok || w != 0x04e0000a {
-		t.Fatalf("wmctrl: %x %v", w, ok)
+	if ws := wmctrlWindows(list, 4321); len(ws) != 1 || ws[0].h != 0x04e0000a || ws[0].title != "Code - api" {
+		t.Fatalf("wmctrl: %+v", ws)
 	}
-	if _, ok := wmctrlWindow(list, 5); ok {
+	if ws := wmctrlWindows(list, 5); len(ws) != 0 {
 		t.Fatal("no window of pid 5")
 	}
 }

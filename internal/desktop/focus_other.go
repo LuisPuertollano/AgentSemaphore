@@ -4,4 +4,4 @@ package desktop
 
 func canFocus() bool { return false }
 
-func focusSession(int) bool { return false }
+func focusSession(int, []string) (bool, string) { return false, "not supported here" }

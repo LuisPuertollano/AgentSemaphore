@@ -28,46 +28,59 @@ func x11Tools() bool {
 	return e1 == nil || e2 == nil
 }
 
-func focusSession(pid int) bool {
-	win, ok := findWindow(pid, procTree{parent: proc.Parent, name: proc.Name, window: x11WindowOf})
+func focusSession(pid int, hints []string) (bool, string) {
+	win, how, ok := findWindow(pid, hints, procTree{parent: proc.Parent, name: proc.Name, windows: x11WindowsOf})
 	if !ok {
-		return false
+		return false, how
 	}
-	id := "0x" + strconv.FormatUint(uint64(win), 16)
-	if _, err := exec.LookPath("xdotool"); err == nil {
-		return exec.Command("xdotool", "windowactivate", strconv.FormatUint(uint64(win), 10)).Run() == nil
+	var err error
+	if _, e := exec.LookPath("xdotool"); e == nil {
+		err = exec.Command("xdotool", "windowactivate", strconv.FormatUint(uint64(win), 10)).Run()
+	} else {
+		err = exec.Command("wmctrl", "-i", "-a", "0x"+strconv.FormatUint(uint64(win), 16)).Run()
 	}
-	return exec.Command("wmctrl", "-i", "-a", id).Run() == nil
+	if err != nil {
+		return false, how + "; the window manager refused: " + err.Error()
+	}
+	return true, how
 }
 
-// x11WindowOf: a visible window whose _NET_WM_PID is pid.
-func x11WindowOf(pid int) (uintptr, bool) {
+// x11WindowsOf: the visible windows whose _NET_WM_PID is pid, with titles.
+func x11WindowsOf(pid int) []window {
 	if _, err := exec.LookPath("xdotool"); err == nil {
 		out, err := exec.Command("xdotool", "search", "--onlyvisible", "--pid", strconv.Itoa(pid)).Output()
 		if err != nil {
-			return 0, false
+			return nil
 		}
-		return firstWindow(out)
+		ws := xdotoolWindows(out)
+		for i := range ws {
+			if t, err := exec.Command("xdotool", "getwindowname", strconv.FormatUint(uint64(ws[i].h), 10)).Output(); err == nil {
+				ws[i].title = strings.TrimSpace(string(t))
+			}
+		}
+		return ws
 	}
 	out, err := exec.Command("wmctrl", "-lp").Output()
 	if err != nil {
-		return 0, false
+		return nil
 	}
-	return wmctrlWindow(out, pid)
+	return wmctrlWindows(out, pid)
 }
 
-// firstWindow reads xdotool's decimal window ids, one per line.
-func firstWindow(out []byte) (uintptr, bool) {
+// xdotoolWindows reads xdotool's decimal window ids, one per line.
+func xdotoolWindows(out []byte) []window {
+	var ws []window
 	for _, f := range strings.Fields(string(out)) {
 		if n, err := strconv.ParseUint(f, 10, 64); err == nil && n != 0 {
-			return uintptr(n), true
+			ws = append(ws, window{h: uintptr(n)})
 		}
 	}
-	return 0, false
+	return ws
 }
 
-// wmctrlWindow reads "wmctrl -lp" lines: id, desktop, pid, host, title.
-func wmctrlWindow(out []byte, pid int) (uintptr, bool) {
+// wmctrlWindows reads "wmctrl -lp" lines: id, desktop, pid, host, title.
+func wmctrlWindows(out []byte, pid int) []window {
+	var ws []window
 	s := bufio.NewScanner(bytes.NewReader(out))
 	for s.Scan() {
 		f := strings.Fields(s.Text())
@@ -75,8 +88,12 @@ func wmctrlWindow(out []byte, pid int) (uintptr, bool) {
 			continue
 		}
 		if n, err := strconv.ParseUint(strings.TrimPrefix(f[0], "0x"), 16, 64); err == nil && n != 0 {
-			return uintptr(n), true
+			title := ""
+			if len(f) > 4 {
+				title = strings.Join(f[4:], " ")
+			}
+			ws = append(ws, window{h: uintptr(n), title: title})
 		}
 	}
-	return 0, false
+	return ws
 }

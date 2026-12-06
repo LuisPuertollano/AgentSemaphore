@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -121,13 +122,25 @@ func elapsed(since, now time.Time) (string, bool) {
 	return usage.Until(d.Truncate(time.Minute)), true
 }
 
+// focus brings the session's own window to the front and logs how it was
+// found, so a wrong window can be traced from the log.
+func (cfg *trayConfig) focus(t source.Target) bool {
+	hints := []string{t.Name}
+	if t.Dir != "" {
+		hints = append(hints, filepath.Base(t.Dir))
+	}
+	ok, how := desktop.FocusSession(t.Pid, hints...)
+	cfg.log.Printf("focus pid %d: %s (ok=%v)", t.Pid, how, ok)
+	return ok
+}
+
 // open does what a click on a session row asks for.
 func (cfg *trayConfig) open(t source.Target) {
 	var err error
 	switch {
 	case t.Claude:
 		err = desktop.OpenClaude()
-	case t.Pid > 0 && desktop.FocusSession(t.Pid):
+	case t.Pid > 0 && cfg.focus(t):
 		return // its terminal or editor window is in front now
 	case t.Dir != "":
 		editor := cfg.settings.Editor

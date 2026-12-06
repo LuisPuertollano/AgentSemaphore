@@ -238,11 +238,11 @@ func target(f file) source.Target {
 	case f.Entrypoint == "claude-desktop" || strings.HasPrefix(f.Entrypoint, "remote"):
 		return source.Target{Claude: true}
 	case f.Cwd == "":
-		return source.Target{Pid: f.Pid}
+		return source.Target{Pid: f.Pid, Name: f.Name}
 	case f.Entrypoint == "claude-vscode":
-		return source.Target{Dir: f.Cwd, Editor: "code", Pid: f.Pid}
+		return source.Target{Dir: f.Cwd, Editor: "code", Pid: f.Pid, Name: f.Name}
 	}
-	return source.Target{Dir: f.Cwd, Pid: f.Pid}
+	return source.Target{Dir: f.Cwd, Pid: f.Pid, Name: f.Name}
 }
 
 func displayName(f file) string {

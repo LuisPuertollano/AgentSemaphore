@@ -22,20 +22,23 @@ var (
 	procShowWindow      = user32.NewProc("ShowWindow")
 	procSetForeground   = user32.NewProc("SetForegroundWindow")
 	procGetProcessTimes = kernel32.NewProc("GetProcessTimes")
+	procGetWindowText   = user32.NewProc("GetWindowTextW")
 )
 
 const swRestore = 9
 
-func focusSession(pid int) bool {
-	h, ok := findWindow(pid, procTree{parent: olderParent, name: proc.Name, window: topWindowOf, console: consoleOf})
+func focusSession(pid int, hints []string) (bool, string) {
+	h, how, ok := findWindow(pid, hints, procTree{parent: olderParent, name: proc.Name, windows: topWindowsOf, console: consoleOf})
 	if !ok || h == 0 {
-		return false
+		return false, how
 	}
 	if r, _, _ := procIsIconic.Call(h); r != 0 {
 		procShowWindow.Call(h, swRestore)
 	}
-	r, _, _ := procSetForeground.Call(h)
-	return r != 0
+	if r, _, _ := procSetForeground.Call(h); r == 0 {
+		return false, how + "; Windows refused to bring it to the front"
+	}
+	return true, how
 }
 
 // olderParent is the parent only if it started before the child: Windows
@@ -67,9 +70,10 @@ func created(pid int) (uint64, bool) {
 	return uint64(c.HighDateTime)<<32 | uint64(c.LowDateTime), true
 }
 
-// topWindowOf: the first visible, unowned top-level window owned by pid.
-func topWindowOf(pid int) (uintptr, bool) {
-	var found windows.HWND
+// topWindowsOf: the visible, unowned top-level windows owned by pid, in
+// z-order (front first), with their titles.
+func topWindowsOf(pid int) []window {
+	var found []window
 	cb := syscall.NewCallback(func(h windows.HWND, _ uintptr) uintptr {
 		if !windows.IsWindowVisible(h) {
 			return 1
@@ -79,25 +83,45 @@ func topWindowOf(pid int) (uintptr, bool) {
 		}
 		var p uint32
 		if _, err := windows.GetWindowThreadProcessId(h, &p); err == nil && int(p) == pid {
-			found = h
-			return 0
+			found = append(found, window{h: uintptr(h), title: windowTitle(h)})
 		}
 		return 1
 	})
 	_ = windows.EnumWindows(cb, nil)
-	return uintptr(found), found != 0
+	return found
 }
 
-// consoleOf: the classic console window pid runs in. The tray app has no
+func windowTitle(h windows.HWND) string {
+	buf := make([]uint16, 512)
+	n, _, _ := procGetWindowText.Call(uintptr(h), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	return windows.UTF16ToString(buf[:n])
+}
+
+// consoleOf: the window pid's console is shown in. The tray app has no
 // console of its own, so it can attach to pid's for a moment.
-func consoleOf(pid int) (uintptr, bool) {
+//   - Classic console host: the console window itself (visible).
+//   - Pseudo console (Windows Terminal): GetConsoleWindow gives a hidden
+//     0×0 popup that Windows Terminal makes owned by the terminal window
+//     holding that tab, and re-owns when the tab moves to another window
+//     (microsoft/terminal #12899 and discussion #17147). Its owner is the
+//     exact window, even when one WindowsTerminal.exe has several.
+//   - A pseudo console whose window has no visible owner (VS Code, …):
+//     nothing here; the parent walk with title hints takes over.
+func consoleOf(pid int) (window, bool) {
 	if r, _, _ := procAttachConsole.Call(uintptr(uint32(pid))); r == 0 {
-		return 0, false
+		return window{}, false
 	}
 	defer procFreeConsole.Call()
 	h, _, _ := procGetConsoleWnd.Call()
-	if h == 0 || !windows.IsWindowVisible(windows.HWND(h)) {
-		return 0, false // a pseudo console (Windows Terminal, VS Code) has a hidden one
+	if h == 0 {
+		return window{}, false
 	}
-	return h, true
+	if windows.IsWindowVisible(windows.HWND(h)) {
+		return window{h: h, title: windowTitle(windows.HWND(h))}, true
+	}
+	owner, _, _ := procGetWindow.Call(h, gwOwner)
+	if owner == 0 || !windows.IsWindowVisible(windows.HWND(owner)) {
+		return window{}, false
+	}
+	return window{h: owner, title: windowTitle(windows.HWND(owner))}, true
 }
